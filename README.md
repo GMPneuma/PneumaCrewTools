@@ -7,6 +7,21 @@ Local performance updates: HUD exclusion data is computed once per refresh. HQ s
 Version 1.0.10 includes payouts, downtime projects, shared headquarters, IP spending
 and treatment rolls, with character records stored in native Foundry Journals.
 
+## Install and update
+
+Choose the manifest that matches your Foundry version.
+
+| Foundry version | Crew Tools version | Install and update manifest |
+| --- | --- | --- |
+| v12 | 1.x | [Crew Tools for Foundry v12](https://github.com/GMPneuma/PneumaCrewTools/releases/latest/download/module.json) |
+| v13 | 2.x | [Crew Tools for Foundry v13](https://raw.githubusercontent.com/GMPneuma/PneumaCrewTools/foundry-v13/static/module.json) |
+
+Paste the matching link into Foundry's Install Module manifest field. The v12 latest-release link includes `/download/`; `/releases/latest/module.json` returns 404.
+
+Existing 1.x installations use the v12 feed. Existing 2.0.0 installations, including those installed through the version-specific release manifest, already use the v13 feed for future updates.
+
+The [v2.0.0 release manifest](https://github.com/GMPneuma/PneumaCrewTools/releases/download/v2.0.0/module.json) remains available for installing that specific version.
+
 ## Campaign calendar
 
 A small shared date display provides GM controls to set the campaign date and
@@ -136,6 +151,6 @@ GMs can configure named activities under **Module Settings → Downtime → Cust
 | `D:/Git/PneumaCrewTools-v12` | `main` | v12 maintenance |
 | `D:/Git/PneumaCrewTools-v13` | `foundry-v13` | v13 development |
 
-V12 keeps the existing `releases/latest/download/module.json` update feed. V13 uses `https://raw.githubusercontent.com/GMPneuma/PneumaCrewTools/foundry-v13/static/module.json`; its packaged manifest must retain that URL. Publish v13 as prereleases with `make_latest=false` until the v13 launch is explicitly approved. Publish matching assets before advancing the manifest. The development manifest is not ready for installation until a matching v13 package has been published.
+V12 keeps the existing `releases/latest/download/module.json` update feed. V13 uses `https://raw.githubusercontent.com/GMPneuma/PneumaCrewTools/foundry-v13/static/module.json`; its packaged manifest must retain that URL. Publish v13 as prereleases with `make_latest=false` until the v13 launch is explicitly approved. Publish matching assets before advancing the manifest. The v2.0.0 package and its matching v13 manifest are published. Keep future packages and their update manifest synchronized.
 
 Use `./scripts/deploy-local.ps1 -CheckOnly` to check the local target, or run without arguments to typecheck and build. Only after stopping the matching server, use `-Deploy -ServerStopped` to deploy. Keep separate test worlds. Port relevant v12 fixes from `main` selectively to `foundry-v13`.
