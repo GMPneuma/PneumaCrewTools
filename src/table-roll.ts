@@ -1,13 +1,17 @@
 // Snapshot readable result text; never retain executable table HTML in the log.
-export function tableResultText(value: string | undefined): string {
-  const text = value ?? "";
-  if (!/[<&]/.test(text)) return text;
-  const element = document.createElement("div");
-  element.innerHTML = text.replace(
-    /<br\s*\/?\s*>|<\/(?:p|div|li|h[1-6])>/gi,
-    "$&\n",
-  );
-  return (element.textContent ?? "").trim();
+export function tableResultText(result: FoundryTableResult): string {
+  const name = result.name?.trim() ?? "";
+  let description = result.description ?? "";
+  if (/[<&]/.test(description)) {
+    const element = document.createElement("div");
+    element.innerHTML = description.replace(
+      /<br\s*\/?\s*>|<\/(?:p|div|li|h[1-6])>/gi,
+      "$&\n",
+    );
+    description = (element.textContent ?? "").trim();
+  }
+  if (!name || name === description) return description;
+  return description ? name + "\n" + description : name;
 }
 
 // Never normalize, reset, draw, or update a GM-owned RollTable.
@@ -30,7 +34,7 @@ export async function rollTableReadOnly(table: FoundryRollTable) {
     throw new Error(
       "This RollTable has no available results with usable weights.",
     );
-  const roll = await new Roll("1d" + total).evaluate();
+  const roll = await new foundry.dice.Roll("1d" + total).evaluate();
   let remaining = roll.total;
   const result = candidates.find((r) => (remaining -= r.weight ?? 1) <= 0);
   return { roll, results: result ? [result] : [], payoutEnabled: false };
@@ -50,7 +54,7 @@ export async function validateActivityTable(
     );
   let valid = false;
   try {
-    valid = !formula.includes("@") && Roll.validate(formula);
+    valid = !formula.includes("@") && foundry.dice.Roll.validate(formula);
   } catch {
     /* Native validation may throw for malformed terms. */
   }
@@ -62,13 +66,13 @@ export async function validateActivityTable(
   let minimum: number, maximum: number;
   try {
     minimum = (
-      await new Roll(formula).evaluate({
+      await new foundry.dice.Roll(formula).evaluate({
         minimize: true,
         allowInteractive: false,
       })
     ).total;
     maximum = (
-      await new Roll(formula).evaluate({
+      await new foundry.dice.Roll(formula).evaluate({
         maximize: true,
         allowInteractive: false,
       })

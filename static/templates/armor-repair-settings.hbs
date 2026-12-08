@@ -1,37 +1,53 @@
-<form class="armor-repair-settings crew-settings-form">
-  <header class="crew-settings-heading"><h3>Armor Repair Times</h3></header>
-  <section
-    class="crew-settings-panel crew-settings-options"
-    aria-label="Repair overrides"
-  >
-    <label><input type="checkbox" name="enabled" {{checked enabled}} />
-      Override Armor Repair Time</label>
-    <label><input type="checkbox" name="techOnly" {{checked techOnly}} />
-      Only override for TECHs</label>
-  </section>
-  <p class="crew-settings-hint">Premium and higher only. Blank entries use
-    normal fabrication time. Overrides apply only to new repair projects.</p>
-  <div class="crew-settings-panel crew-settings-table-wrap">
-    <table class="crew-settings-table"><thead><tr><th scope="col">Price category</th><th
-            scope="col"
-            class="crew-settings-number"
-          >Repair days</th></tr></thead><tbody>
-        {{#each rows}}<tr><td>{{name}}</td><td
+<div class="standard-form armor-repair-settings crew-settings-form pneuma-window-with-actions">
+  <div class="pneuma-window-body standard-form">
+    <header class="crew-settings-heading"><h3>Armor Repair Times</h3></header>
+    <section
+      class="crew-settings-panel crew-settings-options"
+      aria-label="Repair overrides"
+    >
+      <label class="armor-repair-option">
+        <input
+          type="checkbox"
+          id="crew-repair-enabled"
+          name="enabled"
+          {{checked enabled}}
+        />
+        <span>Override Armor Repair Time</span>
+      </label>
+      <label class="armor-repair-option">
+        <input
+          type="checkbox"
+          id="crew-repair-tech-only"
+          name="techOnly"
+          {{checked techOnly}}
+        />
+        <span>Only override for TECHs</span>
+      </label>
+    </section>
+    <p class="hint">Premium and higher only. Blank entries use normal fabrication
+      time. Overrides apply only to new repair projects.</p>
+    <div class="crew-settings-panel crew-settings-table-wrap">
+      <table class="crew-settings-table"><thead><tr><th scope="col">Price category</th><th
+              scope="col"
               class="crew-settings-number"
-            ><input
-                type="number"
-                name="days{{index}}"
-                value="{{days}}"
-                min="1"
-                step="1"
-                placeholder="Default"
-                aria-label="{{name}} repair days"
-              /></td></tr>{{/each}}
-      </tbody></table>
+            >Repair days</th></tr></thead><tbody>
+          {{#each rows}}<tr><td>{{name}}</td><td
+                class="crew-settings-number"
+              ><input
+                  type="number"
+                  name="days{{index}}"
+                  value="{{days}}"
+                  min="1"
+                  step="1"
+                  placeholder="Default"
+                  aria-label="{{name}} repair days"
+                /></td></tr>{{/each}}
+        </tbody></table>
+    </div>
   </div>
-  <footer class="crew-settings-footer"><button type="submit"><i
+  <footer class="pneuma-window-actions form-footer crew-settings-footer"><button type="submit"><i
         class="fas fa-save"
         aria-hidden="true"
       ></i>
       Save Repair Times</button></footer>
-</form>
+</div>

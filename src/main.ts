@@ -18,6 +18,7 @@ import {
 import { registerActorExclusions } from "./actor-exclusions";
 import { registerSettingsLayout } from "./settings-layout";
 import { registerCrewHud, readyCrewHud, refreshCrewHud } from "./crew-hud";
+import { registerHudPopupLayout } from "./hud-shortcuts";
 import { registerHeadquarters, readyHeadquarters } from "./headquarters";
 import {
   registerDowntime,
@@ -45,8 +46,7 @@ import { registerPayoutDateSetting } from "./payout-date";
 import { registerPayoutContainerSettings } from "./payout-container";
 import { registerPayoutWindowControl } from "./window-controls";
 
-// Foundry v12 requests scene controls before the init hook fires, so this
-// listener must be registered as soon as the module script is evaluated.
+// Register these listeners before Foundry renders the first controls and messages.
 registerPayoutWindowControl();
 registerHumanityPromptHandler();
 registerServerRooms();
@@ -67,6 +67,7 @@ Hooks.once("init", () => {
   registerIconCredits();
   registerCampaignCalendar(refreshCrewHud);
   registerCrewHud();
+  registerHudPopupLayout();
   registerDowntime();
   registerCustomDowntime();
   registerHeadquarters();

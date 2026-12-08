@@ -1,12 +1,15 @@
-<form class="rent-form">
-  {{#if multipleActors}}<div class="form-group"><label>Character</label><select
-        name="rentActor"
-      >{{#each actors}}{{#if selected}}<option
-              value="{{id}}"
-              selected
-            >{{name}}</option>{{else}}<option
-              value="{{id}}"
-            >{{name}}</option>{{/if}}{{/each}}</select></div>{{/if}}
+<div class="standard-form rent-form">
+  {{#if multipleActors}}<div class="form-group">
+      <label for="crew-rent-character">Character</label>
+      <div class="form-fields"><select
+          id="crew-rent-character"
+          name="rentActor"
+        >{{#each actors}}{{#if selected}}<option
+                value="{{id}}"
+                selected
+              >{{name}}</option>{{else}}<option
+                value="{{id}}"
+              >{{name}}</option>{{/if}}{{/each}}</select></div></div>{{/if}}
   {{#unless ready}}<p class="notes">The GM must add the rent and lifestyle
       charts in settings.</p>{{/unless}}
   {{#if interrupted}}<p class="notes">A previous payment needs attention before
@@ -19,33 +22,37 @@
         class="fas fa-house"
       ></i>
       Residence & Lifestyle</legend>
-    <div class="form-group rent-choice-row"><label>Residence</label><select
-        name="residence"
-      ><option value="">Choose residence</option><optgroup
-          label="Personal housing"
-        >{{#each residences}}{{#if selected}}<option
-                value="{{id}}"
-                selected
-              >{{name}}</option>{{else}}<option
-                value="{{id}}"
-              >{{name}}</option>{{/if}}{{/each}}</optgroup>{{#if
-          hqResidences
-        }}<optgroup label="CREW HEADQUARTERS — shared rent">{{#each
-              hqResidences
-            }}{{#if selected}}<option
+    <div class="form-group rent-choice-row">
+      <label for="crew-rent-residence">Residence</label>
+      <div class="form-fields"><select
+          id="crew-rent-residence"
+          name="residence"
+        ><option value="">Choose residence</option><optgroup
+            label="Personal housing"
+          >{{#each residences}}{{#if selected}}<option
                   value="{{id}}"
                   selected
                 >{{name}}</option>{{else}}<option
                   value="{{id}}"
-                >{{name}}</option>{{/if}}{{/each}}</optgroup>{{/if}}</select><select
-        name="modifier"
-        aria-label="Rent modifier"
-      >{{#each modifiers}}{{#if selected}}<option
-              value="{{value}}"
-              selected
-            >{{label}}</option>{{else}}<option
-              value="{{value}}"
-            >{{label}}</option>{{/if}}{{/each}}</select></div>
+                >{{name}}</option>{{/if}}{{/each}}</optgroup>{{#if
+            hqResidences
+          }}<optgroup label="CREW HEADQUARTERS — shared rent">{{#each
+                hqResidences
+              }}{{#if selected}}<option
+                    value="{{id}}"
+                    selected
+                  >{{name}}</option>{{else}}<option
+                    value="{{id}}"
+                  >{{name}}</option>{{/if}}{{/each}}</optgroup>{{/if}}</select><select
+          name="modifier"
+          aria-label="Rent modifier"
+        >{{#each modifiers}}{{#if selected}}<option
+                value="{{value}}"
+                selected
+              >{{label}}</option>{{else}}<option
+                value="{{value}}"
+              >{{label}}</option>{{/if}}{{/each}}</select></div>
+    </div>
     {{#if vehicleResidence}}<label>{{#if vehicleHasBed}}<input
             type="checkbox"
             name="vehicleHasBed"
@@ -53,26 +60,30 @@
           />{{else}}<input type="checkbox" name="vehicleHasBed" />{{/if}}
         Vehicle has a bed</label>{{/if}}
     {{#if housingReminder}}<p class="notes">{{housingReminder}}</p>{{/if}}
-    <div class="form-group rent-choice-row"><label>Lifestyle</label><select
-        name="lifestyle"
-      ><option value="">Choose lifestyle</option>{{#each lifestyles}}{{#if
-            selected
-          }}<option value="{{id}}" selected>{{name}}
-              ·
-              {{cost}}
-              eb</option>{{else}}<option value="{{id}}">{{name}}
-              ·
-              {{cost}}
-              eb</option>{{/if}}{{/each}}</select></div>
-    <div class="rent-save-row"><button
-        type="button"
-        data-rent-action="residence"
-      ><i class="fas fa-save"></i>
+    <div class="form-group rent-choice-row">
+      <label for="crew-rent-lifestyle">Lifestyle</label>
+      <div class="form-fields"><select
+          id="crew-rent-lifestyle"
+          name="lifestyle"
+        ><option value="">Choose lifestyle</option>{{#each lifestyles}}{{#if
+              selected
+            }}<option value="{{id}}" selected>{{name}}
+                ·
+                {{cost}}
+                eb</option>{{else}}<option value="{{id}}">{{name}}
+                ·
+                {{cost}}
+                eb</option>{{/if}}{{/each}}</select></div>
+    </div>
+    <div class="rent-save-row"><p class="notes">Before rent is due, changes cost
+        only the increase; downgrades give no refund. HQ residence uses shared
+        rent.</p>
+      <button type="button" data-rent-action="residence"><i
+          class="fas fa-save"
+        ></i>
         {{#if choiceIncrease}}Save Choices · Pay
           {{choiceIncrease}}
-          eb{{else}}Save Choices{{/if}}</button>
-      <p class="notes">Before rent is due, changes cost only the increase;
-        downgrades give no refund. HQ residence uses shared rent.</p></div>
+          eb{{else}}Save Choices{{/if}}</button></div>
   </fieldset>
   {{#each bills}}<fieldset class="payout-heading hub-status"><legend>Rent &
         Lifestyle ·
@@ -116,27 +127,28 @@
       class="payout-heading hub-status"
       data-hq-rent
     ><legend><i class="fas fa-building"></i> {{name}}</legend>
-      {{#if isGM}}<div class="rent-hq-choice-row"><select
-            data-hq-type
-            aria-label="HQ rent type"
-          ><option value="">Choose HQ rent</option>{{#each rates}}{{#if
-                selected
-              }}<option value="{{id}}" selected>{{name}}</option>{{else}}<option
-                  value="{{id}}"
-                >{{name}}</option>{{/if}}{{/each}}</select><select
-            data-hq-modifier
-            aria-label="HQ rent modifier"
-          >{{#each modifiers}}{{#if selected}}<option
-                  value="{{value}}"
+      {{#if isGM}}<div class="form-group rent-hq-choice-row">
+          <label for="crew-rent-hq-type-{{id}}">HQ rent type</label>
+          <div class="form-fields"><select
+              id="crew-rent-hq-type-{{id}}"
+              data-hq-type
+            ><option value="">Choose HQ rent</option>{{#each rates}}{{#if
                   selected
-                >{{label}}</option>{{else}}<option
-                  value="{{value}}"
-                >{{label}}</option>{{/if}}{{/each}}</select></div>
-        <div class="rent-save-row"><button
-            type="button"
-            data-rent-action="hqSetup"
-            data-hq="{{id}}"
-          ><i class="fas fa-save"></i> Save HQ Rent</button></div>{{/if}}
+                }}<option
+                    value="{{id}}"
+                    selected
+                  >{{name}}</option>{{else}}<option
+                    value="{{id}}"
+                  >{{name}}</option>{{/if}}{{/each}}</select><select
+              data-hq-modifier
+              aria-label="HQ rent modifier"
+            >{{#each modifiers}}{{#if selected}}<option
+                    value="{{value}}"
+                    selected
+                  >{{label}}</option>{{else}}<option
+                    value="{{value}}"
+                  >{{label}}</option>{{/if}}{{/each}}</select></div>
+        </div>{{/if}}
       {{#each bills}}<div class="rent-charge"><div><strong>Due
               {{date}}</strong><div>{{formula}}</div><div>{{paid}}
               eb paid ·
@@ -155,5 +167,10 @@
             data-period="{{period}}"
           >Contribute</button></div>{{else}}<p class="notes">No outstanding rent
           bill.</p>{{/each}}
+      {{#if isGM}}<div class="rent-save-row"><button
+            type="button"
+            data-rent-action="hqSetup"
+            data-hq="{{id}}"
+          ><i class="fas fa-save"></i> Save HQ Rent</button></div>{{/if}}
     </fieldset>{{/each}}
-</form>
+</div>

@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { MODULE_ID } from "./constants";
 import { CrewToolsForm } from "./foundry-form";
 import { createUniqueId } from "./id";
@@ -12,19 +13,15 @@ export class CustomDowntimeSettings extends CrewToolsForm {
     this.drafts = undefined;
     this.focusNewId = undefined;
   }
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-custom-activities",
-      title: "Custom Downtime Activities",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/custom-downtime-settings.hbs`,
-      width: 1000,
-      height: "auto",
-      closeOnSubmit: false,
-      submitOnChange: false,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-custom-activities",
+    position: { width: 1000, height: "auto" },
+    window: { title: "Custom Downtime Activities" },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/custom-downtime-settings.hbs`, scrollable: [".pneuma-window-body"] },
+  };
   override getData() {
     if (!game.user?.isGM)
       throw new Error("Only a GM can manage custom activities.");
@@ -57,9 +54,9 @@ export class CustomDowntimeSettings extends CrewToolsForm {
         draft.tableId = String(data["table." + draft.id] ?? "");
     }
   }
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (!root) return;
     const capture = () => {
       const data: Record<string, unknown> = {};
@@ -76,7 +73,7 @@ export class CustomDowntimeSettings extends CrewToolsForm {
         const id = createUniqueId();
         (this.drafts ??= []).push({ id, name: "", days: null, tableId: "" });
         this.focusNewId = id;
-        this.render(false);
+        this.render();
       });
     for (const button of root.querySelectorAll<HTMLButtonElement>(
       "[data-activity-delete]",
@@ -88,7 +85,7 @@ export class CustomDowntimeSettings extends CrewToolsForm {
         if (!draft) return;
         const label = document.createElement("span");
         label.textContent = draft.name || "Untitled activity";
-        new Dialog({
+        crewDialog({
           title: "Delete Activity",
           content: `<p>Delete <strong>${label.innerHTML}</strong> from the activity list?</p><p>Existing projects keep their original settings. Save Activities to apply this change.</p>`,
           buttons: {
@@ -99,12 +96,12 @@ export class CustomDowntimeSettings extends CrewToolsForm {
               callback: () => {
                 capture();
                 this.drafts = this.drafts?.filter((d) => d.id !== id);
-                this.render(false);
+                this.render();
               },
             },
           },
           default: "cancel",
-        }).render(true);
+        }).render({ force: true });
       });
     }
     if (this.focusNewId) {
@@ -128,7 +125,7 @@ export class CustomDowntimeSettings extends CrewToolsForm {
         this.drafts.map((d) => ({ ...d, name: d.name.trim() })),
       );
       ui.notifications.info("Activities saved.");
-      this.render(false);
+      this.render();
     } catch (error) {
       ui.notifications.error(
         error instanceof Error ? error.message : String(error),

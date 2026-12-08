@@ -3,56 +3,85 @@ import { test } from "node:test";
 import fs from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
+
 function fixture() {
-  const client = {
-    namespace: "pneuma-combattools",
-    scope: "client",
+  const moduleId = "pneuma-combattools";
+  const setting = {
+    namespace: moduleId,
     config: true,
+    type: String,
+    name: "Test setting",
   };
-  const world = { ...client, scope: "world" },
-    hidden = { ...client, config: false },
-    menu = { restricted: false };
-  const category = {
-    id: "pneuma-combattools",
-    settings: [client, world, hidden],
-    menus: [menu, { restricted: true }],
-    count: 5,
-  };
+  const fullKey = (key) => moduleId + "." + key;
+  const saved = [];
   const game = {
+    user: { isGM: false },
+    i18n: { localize: (label) => label },
     modules: new Map([
       [
-        "pneuma-combattools",
-        {
-          id: "pneuma-combattools",
-          title: "Pneuma's Combat Tools",
-          active: true,
-        },
+        moduleId,
+        { id: moduleId, title: "Pneuma's Combat Tools", active: true },
       ],
       [
         "pneuma-crewtools",
         { id: "pneuma-crewtools", title: "Pneuma's Crew Tools", active: true },
       ],
+      [
+        "pneuma-compendia",
+        { id: "pneuma-compendia", title: "Pneuma Compendia", active: true },
+      ],
+      [
+        "pneuma-scenetools",
+        { id: "pneuma-scenetools", title: "Scene Tools", active: false },
+      ],
     ]),
     settings: {
       settings: new Map([
-        ["pneuma-combattools.client", client],
-        ["pneuma-combattools.world", world],
-        ["pneuma-combattools.hidden", hidden],
+        [fullKey("client"), { ...setting, scope: "client" }],
+        [fullKey("user"), { ...setting, scope: "user" }],
+        [fullKey("world"), { ...setting, scope: "world" }],
+        [fullKey("hidden"), { ...setting, scope: "user", config: false }],
+        [
+          "pneuma-crewtools.discordMarkdownEnabled",
+          { ...setting, namespace: "pneuma-crewtools", scope: "user" },
+        ],
+        [
+          "pneuma-crewtools.hideCrewHud",
+          { ...setting, namespace: "pneuma-crewtools", scope: "user" },
+        ],
       ]),
-      menus: new Map(),
+      menus: new Map([
+        [
+          "pneuma-crewtools.iconCredits",
+          {
+            namespace: "pneuma-crewtools",
+            label: "Icon credits",
+            restricted: false,
+          },
+        ],
+        [
+          fullKey("menu"),
+          { namespace: moduleId, label: "Player menu", restricted: false },
+        ],
+        [
+          fullKey("gmMenu"),
+          { namespace: moduleId, label: "GM menu", restricted: true },
+        ],
+      ]),
+      get: (_module, key) => key + "-saved",
+      set: async (...args) => saved.push(args),
     },
   };
-  game.modules.set("pneuma-compendia", {
-    id: "pneuma-compendia",
-    title: "Pneuma Compendia",
-    active: true,
-  });
-  game.modules.set("pneuma-scenetools", {
-    id: "pneuma-scenetools",
-    title: "Scene Tools",
-    active: false,
-  });
-  let saved;
+  class StringField {
+    toFormGroup(_group, input) {
+      return input;
+    }
+  }
+  class CrewToolsForm {
+    async _prepareContext() {
+      return {};
+    }
+  }
   const exports = {};
   vm.runInNewContext(
     ts.transpileModule(fs.readFileSync("src/player-settings.ts", "utf8"), {
@@ -64,52 +93,113 @@ function fixture() {
     {
       exports,
       game,
-      Map,
-      SettingsConfig: class {
-        constructor() {}
-        _prepareCategoryData() {
-          return { categories: new Map([[category.id, category]]), total: 5 };
-        }
-        _updateObject(_e, data) {
-          saved = data;
-        }
+      String,
+      foundry: {
+        applications: { instances: new Map() },
+        data: { fields: { StringField } },
       },
+      require: (path) =>
+        path === "./foundry-form"
+          ? { CrewToolsForm }
+          : {
+              MODULE_ID: "pneuma-crewtools",
+              DISCORD_MARKDOWN_ENABLED_SETTING: "discordMarkdownEnabled",
+              ICON_CREDITS_MENU: "iconCredits",
+            },
     },
   );
-  return { api: exports, client, menu, saved: () => saved };
+  return { api: exports, moduleId, fullKey, saved, game };
 }
-test("module-only player settings reuse native rows and exclude world, hidden and restricted controls", () => {
-  const f = fixture(),
-    app = f.api.createPlayerModuleSettings("pneuma-combattools");
-  const data = app._prepareCategoryData();
-  assert.equal(data.categories.size, 1);
-  const cat = [...data.categories.values()][0];
-  assert.equal(cat.settings.length, 1);
-  assert.equal(cat.settings[0], f.client);
-  assert.equal(cat.menus.length, 1);
-  assert.equal(cat.menus[0], f.menu);
-  assert.equal(data.total, 2);
-  assert.equal(data.canConfigure, false);
-});
-test("native save receives only the selected module client values", async () => {
+
+test("player settings render native fields for personal values and expose only unrestricted menus", async () => {
   const f = fixture();
-  await f.api.createPlayerModuleSettings("pneuma-combattools")._updateObject(
+  const app = f.api.createPlayerModuleSettings(f.moduleId);
+  const fields = [];
+  app.activateListeners({
+    querySelector: () => ({
+      before: (field) => fields.push(field),
+      remove() {},
+    }),
+    querySelectorAll: () => [],
+  });
+  assert.deepEqual(
+    fields.map(({ name, value }) => [name, value]),
+    [
+      [f.fullKey("user"), "user-saved"],
+      [f.fullKey("hidden"), "hidden-saved"],
+    ],
+  );
+  const context = await app._prepareContext({});
+  assert.deepEqual(
+    Array.from(context.menus, ({ key }) => key),
+    [f.fullKey("menu")],
+  );
+});
+
+test("player settings save only changed personal values for the selected module", async () => {
+  const f = fixture();
+  await f.api.createPlayerModuleSettings(f.moduleId)._updateObject(
     {},
     {
-      "pneuma-combattools.client": 2,
-      "pneuma-combattools.world": 3,
-      "pneuma-combattools.hidden": 4,
-      "other.field": 5,
+      [f.fullKey("client")]: "new",
+      [f.fullKey("user")]: "user-saved",
+      [f.fullKey("world")]: "untrusted",
+      [f.fullKey("hidden")]: "changed",
+      "other.module": "untrusted",
     },
   );
-  assert.deepEqual(Object.keys(f.saved()), ["pneuma-combattools.client"]);
-  assert.equal(f.saved()["pneuma-combattools.client"], 2);
+  assert.deepEqual(f.saved, [[f.moduleId, "hidden", "changed"]]);
 });
 
 test("only active big four modules appear", () => {
   const f = fixture();
   assert.deepEqual(
-    Array.from(f.api.playerSettingsModules(), (m) => m.id),
+    Array.from(f.api.playerSettingsModules(), (module) => module.id),
     ["pneuma-combattools", "pneuma-crewtools"],
   );
+});
+
+test("Discord Markdown appears for GMs only and Icon credits stays out of the popup", async () => {
+  for (const isGM of [false, true]) {
+    const f = fixture();
+    f.game.user.isGM = isGM;
+    const app = f.api.createPlayerModuleSettings("pneuma-crewtools");
+    const fields = [];
+    app.activateListeners({
+      querySelector: () => ({
+        before: ({ name }) => fields.push(name),
+        remove() {},
+      }),
+      querySelectorAll: () => [],
+    });
+    assert.deepEqual(fields, [...(isGM ? ["pneuma-crewtools.discordMarkdownEnabled"] : []), "pneuma-crewtools.hideCrewHud"]);
+    assert.equal((await app._prepareContext({})).menus.length, 0);
+    await app._updateObject({}, {
+      "pneuma-crewtools.discordMarkdownEnabled": false,
+    });
+    assert.deepEqual(f.saved, isGM ? [["pneuma-crewtools", "discordMarkdownEnabled", false]] : []);
+  }
+});
+
+test("the player window renders and saves a native user-scoped color field", async () => {
+  const f = fixture();
+  class ColorField {
+    static hasFormSupport = true;
+    toFormGroup(_group, input) { return input; }
+  }
+  const module = "pneuma-crewtools";
+  const name = module + ".calendarFontColor";
+  f.game.settings.settings.set(name, {
+    namespace: module, config: true, scope: "user",
+    name: "Calendar Font Color", type: new ColorField(),
+  });
+  const fields = [];
+  const app = f.api.createPlayerModuleSettings(module);
+  app.activateListeners({
+    querySelector: () => ({ before: (field) => fields.push(field), remove() {} }),
+    querySelectorAll: () => [],
+  });
+  assert.equal(fields.find(field => field.name === name)?.value, "calendarFontColor-saved");
+  await app._updateObject({}, { [name]: "#123456" });
+  assert.deepEqual(f.saved, [[module, "calendarFontColor", "#123456"]]);
 });

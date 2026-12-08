@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants";
+import { crewDialog } from "./crew-dialog";
 import { actorLedger, getDowntime, ledgerHtml } from "./downtime-store";
 import { withGMAction } from "./action-coordinator";
 import { withResourceLock } from "./resource-lock";
@@ -89,40 +90,7 @@ export async function reviewInterruptedTechAttempt(
       });
   }
   await new Promise<void>((resolve) => {
-    class RecoveryDialog extends Dialog {
-      override async submit(button: DialogButtonConfig): Promise<void> {
-        if (button.label !== "Clear TECH Blocker") {
-          await super.submit(button);
-          return;
-        }
-        const html = this.element;
-        const confirmed = html[0]?.querySelector<HTMLInputElement>(
-          "[data-tech-recovery-confirm]",
-        )?.checked;
-        const note =
-          html[0]?.querySelector<HTMLTextAreaElement>(
-            "[data-tech-recovery-note]",
-          )?.value ?? "";
-        if (!confirmed || !note.trim()) {
-          ui.notifications.warn(
-            "Review the items and project records, confirm, and enter a review note before clearing.",
-          );
-          return;
-        }
-        try {
-          await clearInterruptedTechAttempt(actorId, attempt, note);
-          ui.notifications.info(
-            "TECH blocker cleared. The saved attempt remains in the Downtime Log recovery history.",
-          );
-          await this.close();
-        } catch (error) {
-          ui.notifications.error(
-            error instanceof Error ? error.message : String(error),
-          );
-        }
-      }
-    }
-    new RecoveryDialog(
+    crewDialog(
       {
         title:
           "Review Interrupted TECH Action — " +
@@ -134,12 +102,31 @@ export async function reviewInterruptedTechAttempt(
             icon: '<i class="fas fa-book-open"></i>',
             callback: () => {
               const ledger = actorLedger(actorId);
-              ledger?.parent?.sheet?.render(true, { pageId: ledger.id });
+              ledger?.parent?.sheet?.render({ force: true, pageId: ledger.id });
             },
           },
           clear: {
             label: "Clear TECH Blocker",
             icon: '<i class="fas fa-unlock"></i>',
+            callback: async (html) => {
+              const root = html;
+              const confirmed = root?.querySelector<HTMLInputElement>(
+                "[data-tech-recovery-confirm]",
+              )?.checked;
+              const note = root?.querySelector<HTMLTextAreaElement>(
+                "[data-tech-recovery-note]",
+              )?.value ?? "";
+              if (!confirmed || !note.trim()) {
+                ui.notifications.warn(
+                  "Review the items and project records, confirm, and enter a review note before clearing.",
+                );
+                return false;
+              }
+              await clearInterruptedTechAttempt(actorId, attempt, note);
+              ui.notifications.info(
+                "TECH blocker cleared. The saved attempt remains in the Downtime Log recovery history.",
+              );
+            },
           },
           cancel: { label: "Keep Blocked" },
         },
@@ -147,6 +134,6 @@ export async function reviewInterruptedTechAttempt(
         close: resolve,
       },
       { width: 600, classes: [MODULE_ID] },
-    ).render(true);
+    ).render({ force: true });
   });
 }

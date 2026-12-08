@@ -1,26 +1,53 @@
 /** Minimal globals used by this starter. Add full Foundry typings as the module grows. */
 declare const foundry: {
+  applications: {
+    api: {
+      ApplicationV2: typeof FoundryApplicationV2;
+      HandlebarsApplicationMixin(base: typeof FoundryApplicationV2): typeof FoundryHandlebarsApplication;
+      DialogV2: typeof FoundryDialogV2;
+    };
+    instances: Map<string, FoundryApplicationV2>;
+    handlebars: { renderTemplate(path: string, data: object): Promise<string> };
+    ux: {
+      ContextMenu: typeof FoundryContextMenu;
+    };
+  };
+  data: {
+    fields: {
+      ColorField: new () => FoundrySettingField;
+      BooleanField: new () => FoundrySettingField;
+      NumberField: new (options?: object) => FoundrySettingField;
+      StringField: new (options?: object) => FoundrySettingField;
+    };
+  };
+  documents: FoundryDocumentNamespace;
+  dice: { Roll: typeof FoundryRoll };
   utils: {
+    fromUuid(uuid: string): Promise<unknown>;
     randomID(length?: number): string;
   };
 };
 
+declare class FoundryContextMenu {
+  constructor(
+    container: HTMLElement,
+    selector: string,
+    entries: { name: string; icon?: string; callback: () => void }[],
+    options?: { eventName?: string; fixed?: boolean; jQuery?: boolean; onOpen?: () => void; onClose?: () => void },
+  );
+  close(): Promise<void>;
+  protected _setFixedPosition(
+    menu: HTMLElement,
+    target: HTMLElement,
+    options?: { event?: Event },
+  ): void;
+}
+
 declare const Hooks: {
-  on(event: "renderSceneControls", callback: () => void): number;
+  on(event: "renderSceneControls" | "renderSceneNavigation", callback: () => void): number;
   on(
     event: "userConnected",
     callback: (user: FoundryUser, connected: boolean) => void,
-  ): number;
-  on(
-    event: "preUpdateSetting",
-    callback: (
-      setting: { key: string },
-      changes: { value?: unknown },
-    ) => boolean | void,
-  ): number;
-  on(
-    event: "simple-calendar-date-time-change" | "simple-calendar-ready",
-    callback: () => void,
   ): number;
   on(
     event: "createChatMessage" | "updateChatMessage" | "deleteChatMessage",
@@ -45,7 +72,7 @@ declare const Hooks: {
   ): number;
   on(
     event: "renderSettingsConfig",
-    callback: (app: unknown, html: FoundryHtml | HTMLElement) => void,
+    callback: (app: unknown, html: HTMLElement) => void,
   ): number;
   on(
     event: "updateWorldTime",
@@ -75,7 +102,7 @@ declare const Hooks: {
   ): number;
   on(
     event: "getSceneControlButtons",
-    callback: (controls: SceneControl[]) => void,
+    callback: (controls: Record<string, SceneControl>) => void,
   ): number;
   on(event: "deleteActor", callback: (actor: FoundryActor) => void): number;
   on(
@@ -92,8 +119,8 @@ declare const Hooks: {
   ): number;
   once(event: "init" | "ready", callback: () => void | Promise<void>): number;
   on(
-    event: "renderChatMessage",
-    callback: (message: FoundryChatMessage, html: FoundryHtml) => void,
+    event: "renderChatMessageHTML",
+    callback: (message: FoundryChatMessage, html: HTMLElement) => void,
   ): number;
   on(
     event: "updateJournalEntryPage",
@@ -106,21 +133,57 @@ declare const Hooks: {
   ): number;
 };
 
-interface ApplicationOptions {
-  id?: string;
-  classes?: string[];
-  title?: string;
-  template?: string;
-  width?: number;
-  height?: number | "auto";
-  resizable?: boolean;
-  scrollY?: string[];
-  closeOnSubmit?: boolean;
-  submitOnChange?: boolean;
+interface FoundrySettingField {
+  toFormGroup(group: { label: string; hint?: string }, input: { name: string; value: unknown }): HTMLElement;
 }
 
-interface FoundryHtml {
-  0?: HTMLElement;
+interface CrewApplicationOptions {
+  id?: string;
+  tag?: string;
+  classes?: string[];
+  position?: ApplicationPosition;
+  window?: { title?: string; frame?: boolean; positioned?: boolean; resizable?: boolean; contentClasses?: string[] };
+  form?: {
+    closeOnSubmit?: boolean;
+    handler?: (this: FoundryApplicationV2, event: Event, form: HTMLFormElement, data: { object: Record<string, unknown> }) => Promise<void>;
+  };
+}
+
+interface CrewRenderOptions {
+  force?: boolean;
+  focus?: boolean;
+}
+
+declare class FoundryApplicationV2 {
+  static DEFAULT_OPTIONS: CrewApplicationOptions;
+  static PARTS: Record<string, { template: string; scrollable?: string[] }>;
+  readonly element: HTMLElement;
+  readonly rendered: boolean;
+  readonly id: string;
+  constructor(options?: CrewApplicationOptions);
+  render(options?: CrewRenderOptions): Promise<this>;
+  close(): Promise<unknown>;
+  setPosition(position?: ApplicationPosition): ApplicationPosition | void;
+  addEventListener(type: string, listener: () => void): void;
+  protected _prepareContext(options: object): Promise<object>;
+  protected _onRender(context: object, options: object): Promise<void>;
+}
+
+declare class FoundryDialogV2 extends FoundryApplicationV2 {
+  constructor(options: CrewApplicationOptions & {
+    content: string;
+    buttons: {
+      action: string;
+      label: string;
+      icon?: string;
+      default?: boolean;
+      callback: (event: Event, button: HTMLButtonElement, dialog: FoundryDialogV2) => Promise<void>;
+    }[];
+  });
+}
+
+declare class FoundryHandlebarsApplication extends FoundryApplicationV2 {
+  protected _attachPartListeners(partId: string, root: HTMLElement, options: CrewRenderOptions): void;
 }
 
 interface ApplicationPosition {
@@ -131,41 +194,19 @@ interface ApplicationPosition {
   scale?: number;
 }
 
-declare abstract class FormApplication {
-  static get defaultOptions(): ApplicationOptions;
-  readonly rendered: boolean;
-  setPosition(position?: ApplicationPosition): ApplicationPosition | void;
-  render(force?: boolean, options?: { focus?: boolean }): this;
-  close(): Promise<void>;
-  getData(): object;
-  activateListeners(html: FoundryHtml): void;
-  close(): Promise<void>;
-  protected _onSubmit(
-    event: Event,
-    options?: Record<string, unknown>,
-  ): Promise<unknown>;
-  protected _render(
-    force: boolean,
-    options?: Record<string, unknown>,
-  ): Promise<void>;
-  protected abstract _updateObject(
-    event: Event,
-    formData: Record<string, unknown>,
-  ): Promise<void>;
-}
-
 interface SceneControlTool {
   name: string;
   title: string;
   icon: string;
+  order: number;
   button: boolean;
   visible: boolean;
-  onClick: () => void;
+  onChange: () => void;
 }
 
 interface SceneControl {
   name: string;
-  tools: SceneControlTool[];
+  tools: Record<string, SceneControlTool>;
 }
 
 interface FoundrySettingConfig {
@@ -174,14 +215,15 @@ interface FoundrySettingConfig {
   onChange?: (value: unknown) => void;
   name: string;
   hint?: string;
-  scope: "client" | "world";
+  scope: "client" | "user" | "world";
   config: boolean;
   type:
     | ObjectConstructor
     | StringConstructor
     | BooleanConstructor
     | ArrayConstructor
-    | NumberConstructor;
+    | NumberConstructor
+    | FoundrySettingField;
   default: object | string | boolean | number;
   range?: { min: number; max: number; step: number };
 }
@@ -191,11 +233,13 @@ interface FoundrySettingsMenuConfig {
   label: string;
   hint?: string;
   icon?: string;
-  type: typeof FormApplication;
+  type: typeof FoundryApplicationV2;
   restricted?: boolean;
 }
 
 interface FoundryModule {
+  id: string;
+  title: string;
   active: boolean;
   api?: unknown;
 }
@@ -230,8 +274,7 @@ interface FoundryActor {
   type: string;
   system: unknown;
   sheet?: {
-    render(force?: boolean): unknown;
-    _onRoll?(event: MouseEvent): Promise<unknown>;
+    render(options?: CrewRenderOptions): unknown;
     showLedger?(
       property: "wealth" | "improvementPoints" | "reputation",
     ): Promise<unknown>;
@@ -261,7 +304,7 @@ interface FoundryItem {
   uuid?: string;
   pack?: string;
   parent?: FoundryActor;
-  sheet?: { render(force?: boolean): unknown };
+  sheet?: { render(options?: CrewRenderOptions): unknown };
   update?(data: Record<string, unknown>): Promise<unknown>;
   testUserPermission?(
     user: FoundryUser,
@@ -270,6 +313,9 @@ interface FoundryItem {
   toCompendium?(pack: unknown): Record<string, unknown>;
   recursiveGetAllInstalledItems?(): FoundryItem[];
   uninstall?(options: { skipDialog: boolean }): Promise<unknown>;
+  confirmRoll?(
+    roll: import("./cpr-roll-chat").CprChatRoll,
+  ): Promise<import("./cpr-roll-chat").CprChatRoll>;
   createRoll?(
     type: string,
     actor: FoundryActor,
@@ -295,13 +341,16 @@ interface FoundryItem {
   toObject(): Record<string, unknown>;
 }
 
-declare function fromUuid(uuid: string): Promise<unknown>;
+interface FoundryUserTarget {
+  name: string;
+}
 
 interface FoundryUser {
   id: string;
   name: string;
   isGM: boolean;
   active: boolean;
+  targets?: ReadonlySet<FoundryUserTarget>;
   character: FoundryActor | null;
   getFlag(namespace: string, key: string): unknown;
   update(data: Record<string, unknown>): Promise<unknown>;
@@ -349,6 +398,8 @@ declare const game: {
     ): void;
     get(namespace: string, key: string): unknown;
     set(namespace: string, key: string, value: unknown): Promise<unknown>;
+    settings: Map<string, FoundrySettingConfig & { namespace: string; key: string }>;
+    menus: Map<string, FoundrySettingsMenuConfig & { namespace: string }>;
   };
   journal: Iterable<FoundryJournalEntry> & {
     get(id: string): FoundryJournalEntry | undefined;
@@ -357,17 +408,11 @@ declare const game: {
 };
 
 declare const ui: {
-  navigation?: { expand(): unknown };
-  // Native v12 scene-control refresh used by personal shortcut preferences.
-  controls?: { initialize(): void };
-  windows?: Record<
-    string,
-    {
-      rendered: boolean;
-      options?: ApplicationOptions;
-      render(force?: boolean): unknown;
-    }
-  >;
+  nav?: { readonly expanded: boolean; toggleExpanded(expanded?: boolean): void };
+  controls?: {
+    controls: Record<string, SceneControl>;
+    render(): Promise<unknown>;
+  };
   notifications: {
     warn(message: string): void;
     info(message: string): void;
@@ -375,7 +420,7 @@ declare const ui: {
   };
 };
 
-declare class Roll {
+declare class FoundryRoll {
   static validate(formula: string): boolean;
   constructor(formula: string);
   total: number;
@@ -383,7 +428,7 @@ declare class Roll {
     minimize?: boolean;
     maximize?: boolean;
     allowInteractive?: boolean;
-  }): Promise<Roll>;
+  }): Promise<FoundryRoll>;
 }
 
 interface FoundryChatMessage {
@@ -393,37 +438,16 @@ interface FoundryChatMessage {
   delete(): Promise<unknown>;
 }
 
-declare const ChatMessage: {
+declare const FoundryChatMessageImplementation: {
   create(data: Record<string, unknown>): Promise<FoundryChatMessage>;
+  getSpeaker(options: { actor: FoundryActor }): {
+    actor?: string | null;
+    scene?: string | null;
+    token?: string | null;
+    alias?: string;
+  };
   applyRollMode(data: Record<string, unknown>, mode: string): void;
 };
-
-declare function renderTemplate(path: string, data: object): Promise<string>;
-
-interface DialogButtonConfig {
-  icon?: string;
-  label: string;
-  callback?: (html: FoundryHtml) => void;
-}
-
-declare class Dialog {
-  element: FoundryHtml;
-  close(): Promise<void>;
-  submit(button: DialogButtonConfig): Promise<void>;
-  constructor(
-    config: {
-      title: string;
-      content: string;
-      buttons: Record<string, DialogButtonConfig>;
-      default?: string;
-      render?: (html: FoundryHtml) => void;
-      close?: () => void;
-    },
-    options?: ApplicationOptions,
-  );
-  setPosition(position?: ApplicationPosition): ApplicationPosition | void;
-  render(force?: boolean): this;
-}
 
 interface FoundryJournalPage {
   ownership?: Record<string, number>;
@@ -441,7 +465,7 @@ interface FoundryJournalEntry {
   folder?: FoundryFolder | null;
   delete(): Promise<unknown>;
   ownership?: Record<string, number>;
-  sheet?: { render(force?: boolean, options?: { pageId?: string }): unknown };
+  sheet?: { render(options?: CrewRenderOptions & { pageId?: string }): unknown };
   getFlag?(namespace: string, key: string): unknown;
   id: string;
   name: string;
@@ -458,7 +482,7 @@ interface FoundryJournalEntry {
   ): Promise<unknown>;
 }
 
-declare const JournalEntry: {
+declare const FoundryJournalEntryImplementation: {
   create(data: Record<string, unknown>): Promise<FoundryJournalEntry>;
 };
 
@@ -468,20 +492,24 @@ interface FoundryFolder {
   type: string;
   folder: FoundryFolder | null;
 }
-declare const Folder: {
+declare const FoundryFolderImplementation: {
   create(data: Record<string, unknown>): Promise<FoundryFolder>;
 };
 
-declare const Actor: {
+declare const FoundryActorImplementation: {
   create(data: Record<string, unknown>): Promise<FoundryActor>;
 };
 
 interface FoundryTableResult {
   range?: [number, number];
   id: string;
-  text?: string;
+  img?: string | null;
+  type: "text" | "document";
+  name?: string;
+  description?: string;
   weight?: number;
   drawn?: boolean;
+  toObject(): Record<string, unknown>;
   getFlag(namespace: string, key: string): unknown;
 }
 interface FoundryRollTable {
@@ -490,6 +518,7 @@ interface FoundryRollTable {
     updates: Record<string, unknown>[],
   ): Promise<unknown>;
   formula?: string;
+  replacement?: boolean;
   results?: Iterable<FoundryTableResult>;
   name: string;
   testUserPermission?(user: FoundryUser, permission: string): boolean;
@@ -499,19 +528,24 @@ interface FoundryRollTable {
   update(data: Record<string, unknown>): Promise<unknown>;
   roll(options?: { recursive?: boolean }): Promise<{
     roll: { total: number };
-    results: {
-      id: string;
-      text?: string;
-      getFlag(namespace: string, key: string): unknown;
-    }[];
+    results: FoundryTableResult[];
   }>;
   getFlag(namespace: string, key: string): unknown;
 }
-declare const RollTable: {
+declare const FoundryRollTableImplementation: {
   create(data: Record<string, unknown>): Promise<FoundryRollTable>;
 };
 
-declare const Item: {
+declare const FoundryItemImplementation: {
   create(data: Record<string, unknown>): Promise<FoundryItem>;
   deleteDocuments(ids: string[]): Promise<unknown>;
 };
+
+interface FoundryDocumentNamespace {
+  Actor: { implementation: typeof FoundryActorImplementation };
+  ChatMessage: { implementation: typeof FoundryChatMessageImplementation };
+  Folder: { implementation: typeof FoundryFolderImplementation };
+  Item: { implementation: typeof FoundryItemImplementation };
+  JournalEntry: { implementation: typeof FoundryJournalEntryImplementation };
+  RollTable: { implementation: typeof FoundryRollTableImplementation };
+}

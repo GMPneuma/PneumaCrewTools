@@ -15,19 +15,16 @@ function hasPlayerOwner(actor: FoundryActor): boolean {
 }
 
 class ActorExclusionsForm extends CrewToolsForm {
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-actor-exclusions",
-      title: "Hide Player Actors",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/actor-exclusions.hbs`,
-      width: 540,
-      height: 600,
-      resizable: true,
-      closeOnSubmit: true,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-actor-exclusions",
+    position: { width: 540, height: 600 },
+    window: { title: "Hide Player Actors", resizable: true },
+    form: { closeOnSubmit: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/actor-exclusions.hbs`, scrollable: [".pneuma-window-body"] },
+  };
   override getData(): object {
     return {
       actors: Array.from(game.actors)
@@ -84,8 +81,8 @@ export function registerActorExclusions(): void {
   Hooks.on("updateSetting", (setting?: { key?: string }) => {
     if (setting?.key !== MODULE_ID + "." + EXCLUDED_ACTORS_SETTING) return;
     // Refresh module windows so an exclusion takes effect without a world reload.
-    for (const app of Object.values(ui.windows ?? {}))
-      if (app.rendered && app.options?.id?.startsWith(MODULE_ID))
-        app.render(false);
+    for (const app of foundry.applications.instances.values())
+      if (app instanceof CrewToolsForm && app.rendered && app.id !== MODULE_ID + "-actor-exclusions")
+        void app.render({ focus: false });
   });
 }

@@ -21,19 +21,22 @@ export class IpSpendingForm extends CrewToolsForm {
     this.drafts = actorUpgrades(actor);
     this.balance = numberAt(actor.system, "improvementPoints.value");
   }
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-spend-ip",
-      title: "Spend IP",
-      classes: [MODULE_ID],
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-spend-ip",
+    position: { width: 850, height: 680 },
+    window: { title: "Spend IP", resizable: true },
+  };
+
+  static override PARTS = {
+    content: {
       template: `modules/${MODULE_ID}/templates/ip-spending.hbs`,
-      width: 850,
-      height: 680,
-      resizable: true,
-      closeOnSubmit: false,
-    };
-  }
+      scrollable: [
+        ".ip-spending-list",
+        ".ip-spending-role-list",
+        ".ip-spending-receipt",
+      ],
+    },
+  };
   override async getData() {
     const total = this.drafts.reduce(
       (n, d) => n + upgradeCost(d.from, d.to, d.rate),
@@ -88,9 +91,9 @@ export class IpSpendingForm extends CrewToolsForm {
       );
     });
   }
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (!root) return;
     this.root = root;
     const search = root.querySelector<HTMLInputElement>("[data-ip-search]");
@@ -127,7 +130,7 @@ export class IpSpendingForm extends CrewToolsForm {
           draft.to = to;
           if (draft.source && to === 0)
             this.drafts = this.drafts.filter((d) => d !== draft);
-          this.render(false);
+          this.render();
         }),
       );
     root.querySelector("[data-ip-recruit]")?.addEventListener("click", () => {
@@ -138,7 +141,7 @@ export class IpSpendingForm extends CrewToolsForm {
   private async recruit(root: HTMLElement) {
     if (!this.roles.length) {
       this.busy = true;
-      this.render(false);
+      this.render();
       try {
         const packs = Array.from(game.packs ?? []).filter(
           (p) =>
@@ -163,7 +166,7 @@ export class IpSpendingForm extends CrewToolsForm {
           );
       } finally {
         this.busy = false;
-        this.render(false);
+        this.render();
       }
       return;
     }
@@ -201,7 +204,7 @@ export class IpSpendingForm extends CrewToolsForm {
       rate: 60,
       source: role.toObject(),
     });
-    this.render(false);
+    this.render();
   }
   override async _updateObject(): Promise<void> {
     if (this.busy) return;
@@ -221,7 +224,7 @@ export class IpSpendingForm extends CrewToolsForm {
       ui.notifications.error(String(e));
     } finally {
       this.busy = false;
-      if (!success) this.render(false);
+      if (!success) this.render();
     }
   }
 }
@@ -230,7 +233,7 @@ export function openIpSpending(actorId: string): void {
   const actor = game.actors.get(actorId);
   if (!actor) return;
   try {
-    new IpSpendingForm(actor).render(true);
+    new IpSpendingForm(actor).render({ force: true });
   } catch (e) {
     ui.notifications.error(String(e));
   }

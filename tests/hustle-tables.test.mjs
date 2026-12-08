@@ -1,3 +1,4 @@
+import { foundryGlobals } from "./support/foundry-v13.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -23,7 +24,7 @@ function fixture() {
         },
       },
     ).outputText;
-    vm.runInNewContext(code, {
+    vm.runInNewContext(code, foundryGlobals({
       exports,
       require: (p) => load(p.replace("./", "")),
       game,
@@ -52,7 +53,7 @@ function fixture() {
           return table;
         },
       },
-    });
+    }));
     return exports;
   }
   return {
@@ -151,11 +152,12 @@ test("creates native player-readable tables once in correct folder", async () =>
     assert.equal(t.results.length, 6);
     for (const [index, r] of t.results.entries()) {
       assert.deepEqual(r.range, [index + 1, index + 1]);
-      assert.equal(r.type, 0);
+      assert.equal(r.type, "text");
       assert.equal(r.weight, 1);
-      assert.match(r.text, /Rank 1 to 4/);
-      assert.match(r.text, /Rank 5 to 7/);
-      assert.match(r.text, /Rank 8 to 10/);
+      assert.equal(r.name, Object.values(r.flags)[0].hustle.activity);
+      assert.match(r.description, /Rank 1 to 4/);
+      assert.match(r.description, /Rank 5 to 7/);
+      assert.match(r.description, /Rank 8 to 10/);
       assert.equal(Object.values(r.flags)[0].hustle.earnings.length, 3);
     }
   }
@@ -203,12 +205,12 @@ test("existing default summaries update once while GM edits and payouts survive"
     let version;
     let writes = 0;
     const stored = { roll: 1, activity, earnings: [200, 300, 600] };
-    const result = { id: "r1", text, range: [1, 1], getFlag: () => stored };
-    if (change === "text") result.text = "GM-written concert";
+    const result = { id: "r1", type: "text", description: text, range: [1, 1], getFlag: () => stored };
+    if (change === "text") result.description = "GM-written concert";
     if (change === "activity") stored.activity = "GM activity";
     if (change === "earnings") stored.earnings[0] = 999;
     if (change === "range") result.range = [1, 2];
-    const before = JSON.stringify([result.text, stored, result.range]);
+    const before = JSON.stringify([result.description, stored, result.range]);
     const table = {
       results: [result],
       getFlag: () => version,
@@ -220,7 +222,9 @@ test("existing default summaries update once while GM edits and payouts survive"
         writes++;
         for (const row of rows) {
           assert.equal(row._id, "r1");
-          result.text = row.text;
+          assert.equal(row.type, "text");
+          result.name = row.name;
+          result.description = row.description;
           stored.activity = row["flags.pneuma-crewtools.hustle.activity"];
         }
       },
@@ -228,16 +232,65 @@ test("existing default summaries update once while GM edits and payouts survive"
     await updateHustleSummaries(table, "Rockerboy", defaults);
     if (change === "none") {
       assert.equal(stored.activity, "Neighborhood performance.");
+      assert.equal(result.name, defaults.results[0].name);
+      assert.equal(result.description, defaults.results[0].description);
       assert.deepEqual(stored.earnings, [200, 300, 600]);
       assert.equal(writes, 1);
     } else {
-      assert.equal(JSON.stringify([result.text, stored, result.range]), before);
+      assert.equal(JSON.stringify([result.description, stored, result.range]), before);
       assert.equal(writes, 0);
     }
-    result.text = "Later GM edit";
+    result.description = "Later GM edit";
     await updateHustleSummaries(table, "Rockerboy", defaults);
-    assert.equal(result.text, "Later GM edit");
+    assert.equal(result.description, "Later GM edit");
   }
+});
+
+test("v13 migrates existing default Hustle names in place and keeps edited rows", async () => {
+  const { load } = fixture();
+  const { updateHustleSummaries } = load("hustle-summary-migration");
+  const defaults = load("hustle-tables").hustleTableData(
+    load("hustle-table-data").HUSTLE_TABLES.find(({ role }) => role === "Exec"),
+    "f1",
+  );
+  const rows = defaults.results.map((row, index) => ({
+    ...row,
+    id: "row" + index,
+    name: "",
+    description: `<p>${row.name}</p>${row.description}`,
+    getFlag: () => Object.values(row.flags)[0].hustle,
+  }));
+  const first = rows.find((row) => row.description.includes("rival's"));
+  assert.ok(first);
+  const [second, third, fourth] = rows.filter((row) => row !== first);
+  const expected = defaults.results[Object.values(first.flags)[0].hustle.roll - 1];
+  second.description += "<p>GM note.</p>";
+  third.name = "GM title";
+  fourth.type = "document";
+  const results = [first, second, third, fourth];
+  let writes = 0;
+  const table = {
+    results,
+    getFlag: () => 1,
+    update: async () => assert.fail("Existing summary version changed"),
+    updateEmbeddedDocuments: async (type, rows) => {
+      assert.equal(type, "TableResult");
+      assert.deepEqual(JSON.parse(JSON.stringify(rows)), [
+        {
+          _id: first.id,
+          type: "text",
+          name: expected.name,
+          description: expected.description,
+        },
+      ]);
+      const { _id, ...update } = rows[0];
+      Object.assign(first, update);
+      writes++;
+    },
+  };
+  await updateHustleSummaries(table, "Exec", defaults);
+  await updateHustleSummaries(table, "Exec", defaults);
+  assert.equal(writes, 1);
 });
 
 test("summary update failure leaves the version unset for retry", async () => {
@@ -254,7 +307,8 @@ test("summary update failure leaves the version unset for retry", async () => {
       {
         id: "r1",
         range: [1, 1],
-        text: "<p>Played a small local gig.</p><p><strong>Rank 1 to 4:</strong> 200eb · <strong>Rank 5 to 7:</strong> 300eb · <strong>Rank 8 to 10:</strong> 600eb</p>",
+        type: "text",
+        description: "<p>Played a small local gig.</p><p><strong>Rank 1 to 4:</strong> 200eb · <strong>Rank 5 to 7:</strong> 300eb · <strong>Rank 8 to 10:</strong> 600eb</p>",
         getFlag: () => ({
           roll: 1,
           activity: "Played a small local gig.",

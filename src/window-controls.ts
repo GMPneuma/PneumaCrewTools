@@ -1,5 +1,4 @@
-import { showTokenShortcuts } from "./shortcut-display";
-import { MODULE_ID } from "./constants";
+import { showTokenShortcuts, crewControlNames } from "./shortcut-display";
 import { openDashboard } from "./gm-dashboard";
 import { PayoutWindow } from "./payout-window";
 import { hasInboxItemsForCurrentUser, openPlayerHub } from "./payout-inbox";
@@ -17,34 +16,38 @@ export function openPayoutWindow(): void {
   }
 
   if (!payoutWindow?.rendered) payoutWindow = new PayoutWindow();
-  payoutWindow.render(true);
+  payoutWindow.render({ force: true });
 }
 
 export function registerPayoutWindowControl(): void {
-  Hooks.on("getSceneControlButtons", (controls: SceneControl[]) => {
-    const tokenControls = controls.find(({ name }) => name === "token");
-    if (!tokenControls) return;
-    // Replace only our entries when Foundry rebuilds controls, preserving native tools.
-    tokenControls.tools = tokenControls.tools.filter(
-      (tool) => tool.name !== MODULE_ID && tool.name !== MODULE_ID + "-inbox",
-    );
-    if (!showTokenShortcuts()) return;
-    tokenControls.tools.push({
-      name: `${MODULE_ID}-inbox`,
+  Hooks.on("getSceneControlButtons", (controls) => {
+    const tools = controls.tokens?.tools;
+    if (!tools) return;
+    const [dashboard, inbox] = crewControlNames;
+    const order = Object.keys(tools).filter(
+      (key) => key !== dashboard && key !== inbox,
+    ).length;
+    tools[inbox] = {
+      name: inbox,
       title: "Open Crew Tools Player Hub",
-      icon: `fas fa-inbox${hasInboxItemsForCurrentUser() ? " pneuma-crewtools-inbox-pending" : ""}`,
+      icon: `fa-solid fa-inbox pneuma-crewtools-player-hub-icon${hasInboxItemsForCurrentUser() ? " pneuma-crewtools-inbox-pending" : ""}`,
+      order,
       button: true,
-      visible: true,
-      onClick: openPlayerHub,
-    });
-    if (!game.user?.isGM) return;
-    tokenControls.tools.push({
-      name: MODULE_ID,
+      visible: showTokenShortcuts(),
+      onChange: openPlayerHub,
+    };
+    if (!game.user?.isGM) {
+      delete tools[dashboard];
+      return;
+    }
+    tools[dashboard] = {
+      name: dashboard,
       title: "Crew Tools GM Dashboard",
-      icon: "fas fa-gauge-high",
+      icon: "fa-solid fa-gauge-high pneuma-crewtools-gm-dashboard-icon",
+      order: order + 1,
       button: true,
-      visible: true,
-      onClick: openGMDashboard,
-    });
+      visible: showTokenShortcuts(),
+      onChange: openGMDashboard,
+    };
   });
 }

@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import {
   ensureHeadquartersJournal,
   headquartersJournal,
@@ -304,7 +305,7 @@ async function folders(type: "Actor" | "JournalEntry"): Promise<string> {
   const root =
     Array.from(game.folders).find(
       (f) => f.type === type && f.name === "CrewTools" && !f.folder,
-    ) ?? (await Folder.create({ name: "CrewTools", type, sorting: "a" }));
+    ) ?? (await foundry.documents.Folder.implementation.create({ name: "CrewTools", type, sorting: "a" }));
   if (
     !Array.from(game.folders).some(
       (f) =>
@@ -313,7 +314,7 @@ async function folders(type: "Actor" | "JournalEntry"): Promise<string> {
         f.folder?.id === root.id,
     )
   )
-    await Folder.create({
+    await foundry.documents.Folder.implementation.create({
       name: "CrewTools-GM",
       type,
       folder: root.id,
@@ -476,7 +477,7 @@ export async function saveHeadquarters(input: {
       await saveHqRentRecord(actor, rental);
       return actor.id;
     }
-    const created = await Actor.create({
+    const created = await foundry.documents.Actor.implementation.create({
       name,
       type: "container",
       img: `modules/${MODULE_ID}/images/headquarters.svg`,
@@ -856,20 +857,15 @@ function report(error: unknown): void {
 export class HeadquartersForm extends CrewToolsForm {
   selectedId: string | undefined;
   #busy = false;
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-headquarters",
-      title: "Crew Tools — Headquarters",
-      classes: [...(super.defaultOptions.classes ?? []), MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/headquarters.hbs`,
-      width: 880,
-      height: 680,
-      resizable: true,
-      scrollY: [".window-content"],
-      closeOnSubmit: false,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-headquarters",
+    position: { width: 880, height: 680 },
+    window: { title: "Crew Tools — Headquarters", resizable: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/headquarters.hbs`, scrollable: [".pneuma-window-body"] },
+  };
   override getData(): object {
     const state = getHeadquarters(false);
     if (
@@ -1013,16 +1009,16 @@ export class HeadquartersForm extends CrewToolsForm {
     this.#busy = true;
     try {
       await action();
-      this.render(false, { focus: false });
+      this.render({ focus: false });
     } catch (e) {
       report(e);
     } finally {
       this.#busy = false;
     }
   }
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (!this.selectedId)
       root?.querySelector(".hq-editor")?.setAttribute("open", "");
     const choice = root?.querySelector<HTMLSelectElement>(
@@ -1042,13 +1038,13 @@ export class HeadquartersForm extends CrewToolsForm {
       >('[name="' + name + '"]')?.value ?? "";
     root?.querySelector("[data-select-hq]")?.addEventListener("change", () => {
       this.selectedId = value("selectedHq");
-      this.render(true);
+      this.render({ force: true });
     });
     root?.querySelector("[data-hq-access]")?.addEventListener("click", () => {
       const actorId = this.selectedId;
       if (!actorId || !isDowntimeGM()) return;
       const access = headquartersAccess(actorId);
-      const dialog = new Dialog(
+      const dialog = crewDialog(
         {
           title: "HQ Player Access",
           content: `<div class="pneuma-crewtools"><div class="hq-access-dialog">
@@ -1058,7 +1054,7 @@ export class HeadquartersForm extends CrewToolsForm {
           <div data-access-players ${access.everyone ? "hidden" : ""}>${access.players.map((p) => `<label><input type="checkbox" data-access-player value="${esc(p.id)}" ${p.selected ? "checked" : ""}> <span>${esc(p.name)}</span></label>`).join("") || "<p>No player users yet.</p>"}</div>
           </div></div>`,
           render: (html) => {
-            const root = html[0];
+            const root = html;
             root?.querySelectorAll('[name="hqAccess"]').forEach((radio) =>
               radio.addEventListener("change", () => {
                 const list = root.querySelector<HTMLElement>(
@@ -1074,10 +1070,11 @@ export class HeadquartersForm extends CrewToolsForm {
             );
           },
           buttons: {
+            cancel: { label: "Cancel" },
             save: {
               label: "Save Access",
               callback: (html) => {
-                const root = html[0];
+                const root = html;
                 const everyone =
                   root?.querySelector<HTMLInputElement>(
                     '[name="hqAccess"]:checked',
@@ -1092,27 +1089,26 @@ export class HeadquartersForm extends CrewToolsForm {
                 );
               },
             },
-            cancel: { label: "Cancel" },
           },
           default: "cancel",
         },
         { width: 420, height: "auto", resizable: true },
       );
-      dialog.render(true);
+      dialog.render({ force: true });
     });
     root?.querySelector("[data-hq-netarch]")?.addEventListener("click", () => {
       if (this.selectedId) openServerRoom(this.selectedId);
     });
     root?.querySelector("[data-new-hq]")?.addEventListener("click", () => {
       this.selectedId = "";
-      this.render(true);
+      this.render({ force: true });
     });
     root?.querySelector("[data-delete-hq]")?.addEventListener("click", () => {
       const actorId = this.selectedId;
       if (!actorId) return;
       void this.#perform(async () => {
         const confirmed = await new Promise<boolean>((resolve) => {
-          new Dialog({
+          crewDialog({
             title: "Delete HQ",
             content:
               "<p>Mark this HQ inactive and hide its container and HQ Journal page from players? Its contents and records will be preserved. The GM can then delete that HQ page and container to finish removal. Keep the shared Headquarters Journal.</p>",
@@ -1125,7 +1121,7 @@ export class HeadquartersForm extends CrewToolsForm {
             },
             default: "cancel",
             close: () => resolve(false),
-          }).render(true);
+          }).render({ force: true });
         });
         if (confirmed) {
           await deactivateHeadquarters(actorId);
@@ -1140,7 +1136,7 @@ export class HeadquartersForm extends CrewToolsForm {
           (h) => h.id === this.selectedId,
         );
         if (hq && !isActorExcluded(hq.actorId))
-          game.actors.get(hq.actorId)?.sheet?.render(true);
+          game.actors.get(hq.actorId)?.sheet?.render({ force: true });
       });
     root
       ?.querySelector("[data-rent-open]")
@@ -1171,7 +1167,7 @@ export class HeadquartersForm extends CrewToolsForm {
           () =>
             void this.#perform(async () => {
               const confirmed = await new Promise<boolean>((resolve) =>
-                new Dialog({
+                crewDialog({
                   title: "Remove Improvement?",
                   content:
                     "<p>Remove this improvement and its benefits? HQ IP will not be refunded.</p>",
@@ -1181,7 +1177,7 @@ export class HeadquartersForm extends CrewToolsForm {
                   },
                   default: "keep",
                   close: () => resolve(false),
-                }).render(true),
+                }).render({ force: true }),
               );
               if (confirmed)
                 await removeHqImprovement(
@@ -1235,7 +1231,7 @@ export function openHeadquarters(): void {
   // Viewing records performs no writes. Setup runs at ready and before edits;
   // opening the window must not wait for another client's transaction.
   window ??= new HeadquartersForm();
-  window.render(true);
+  window.render({ force: true });
 }
 export function registerHeadquarters(): void {
   game.settings.registerMenu(MODULE_ID, "hqImprovements", {
@@ -1247,7 +1243,7 @@ export function registerHeadquarters(): void {
     restricted: true,
   });
   const refresh = coalesceRefresh(() => {
-    if (window?.rendered) window.render(false, { focus: false });
+    if (window?.rendered) window.render({ focus: false });
   });
   Hooks.on("updateJournalEntryPage", (page: FoundryJournalPage) => {
     if (

@@ -1,4 +1,4 @@
-<form class="crew-cleanup">
+<div class="crew-cleanup">
   <header class="cleanup-intro">
     <div><h2>Data &amp; Cleanup</h2><p>Browse Foundry objects to see what Crew Tools
         stores or references. Expand an object for its data and cleanup options. Nothing
@@ -17,7 +17,7 @@
   <details class="cleanup-help"><summary>About counts, exports and retention</summary>
     <p class="notes">Sizes estimate saved module JSON, including Journal text. Static
       Hustle tables, native document contents and reference-only objects are excluded from
-      totals. Client preferences are listed for this browser.</p>
+      totals. Preferences are listed for the current user.</p>
     <p class="notes">Keep limits apply to each cleanup control. Recommended values are
       history defaults. Exports are reference copies with no import or restore; use a
       Foundry world backup for recovery.</p>
@@ -128,4 +128,4 @@
             {{this}}</p>{{/each}}{{#each report.failed}}<p class="cleanup-warning">Failed:
             {{this}}</p>{{/each}}</section>{{/if}}
   </details>
-</form>
+</div>

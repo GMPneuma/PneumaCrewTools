@@ -11,6 +11,7 @@ This checkout targets Foundry v13; its integration branch is `foundry-v13`.
 - Use unique release tags across both branches.
 - Selectively port relevant v12 fixes from main to foundry-v13; never merge the v13 migration into main while main maintains v12.
 - Keep compatibility minimum and maximum at 13.
+- All Foundry v13 builds use matching 2.x versions in package.json and static/module.json.
 - Run relevant tests and typecheck/build before releasing.
 - Build with ./scripts/deploy-local.ps1. Deploy with -Deploy -ServerStopped only after confirming the matching server is stopped.
 - crewtools-target.json binds this checkout to W:/data/foundry13; do not redirect it to the other version.

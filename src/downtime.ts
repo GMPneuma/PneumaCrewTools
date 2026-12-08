@@ -17,7 +17,7 @@ let window: DowntimeForm | undefined;
 export function openDowntime(actorId?: string): void {
   window ??= new DowntimeForm();
   window.selectedActorId = actorId;
-  window.render(true);
+  window.render({ force: true });
 }
 
 export function registerDowntime(): void {
@@ -46,11 +46,11 @@ export function registerDowntime(): void {
     type: Boolean,
     default: true,
     onChange: () => {
-      if (window?.rendered) window.render(false);
+      if (window?.rendered) window.render();
     },
   });
   const refreshRoles = coalesceRefresh(() => {
-    if (window?.rendered) window.render(false);
+    if (window?.rendered) window.render();
   });
   Hooks.on("updateSetting", (setting?: { key?: string }) => {
     if (setting?.key?.startsWith(MODULE_ID + ".")) refreshRoles();

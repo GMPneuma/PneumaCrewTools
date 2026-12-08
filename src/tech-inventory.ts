@@ -117,7 +117,7 @@ export async function finishInventoryProject(
   cancel: boolean,
   guard: Guard,
 ): Promise<{ item?: FoundryItem; retainedReferenceUuid?: string }> {
-  const item = (await fromUuid(spec.sourceUuid ?? "")) as
+  const item = (await foundry.utils.fromUuid(spec.sourceUuid ?? "")) as
     FoundryItem | undefined;
   if (!item && !cancel)
     throw new Error(

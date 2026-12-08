@@ -1,3 +1,4 @@
+import { foundryGlobals } from "./support/foundry-v13.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -119,7 +120,7 @@ function fixture() {
     },
     game.journal,
   );
-  const context = vm.createContext({
+  const context = vm.createContext(foundryGlobals({
     game,
     structuredClone,
     console,
@@ -129,7 +130,7 @@ function fixture() {
     JournalEntry: { create: async (data) => doc(data, game.journal) },
     RollTable: { create: async (data) => doc(data, game.tables) },
     Folder: { create: async (data) => doc(data, game.folders) },
-  });
+  }));
   function load(name) {
     if (registry.has(name)) return registry.get(name);
     const exports = {};

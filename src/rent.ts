@@ -1,3 +1,5 @@
+import { crewDialog } from "./crew-dialog";
+import { publishCprRoll, type CprChatRoll } from "./cpr-roll-chat";
 import { readHqRent, saveHqRentRecord, canPayHq, hqPage } from "./hq-records";
 import { MODULE_ID } from "./constants";
 import { queueAction, isPrimaryGM } from "./action-coordinator";
@@ -413,7 +415,7 @@ export function clearRentPaymentMarker(actorId: string): Promise<void> {
     const data = characterRent(actorId);
     if (!data.attempt) return;
     const confirmed = await new Promise<boolean>((resolve) => {
-      new Dialog({
+      crewDialog({
         title: "Resolve Payment Issue",
         content:
           "<p>Payment: " +
@@ -432,7 +434,7 @@ export function clearRentPaymentMarker(actorId: string): Promise<void> {
         },
         default: "cancel",
         close: () => resolve(false),
-      }).render(true);
+      }).render({ force: true });
     });
     if (!confirmed) return;
     // Re-read after the dialog to preserve unrelated changes and reject a
@@ -819,15 +821,23 @@ export async function rollHousingEndurance(
     (item) =>
       item.type === "skill" && item.name.trim().toLowerCase() === "endurance",
   );
-  if (!skill || !actor.sheet?._onRoll)
+  if (!skill?.createRoll || !skill.confirmRoll)
     throw new Error(
       "This character's native Endurance skill roll is unavailable.",
     );
-  const button = event.currentTarget as HTMLButtonElement;
-  button.dataset.rollType = "skill";
-  button.dataset.itemId = skill.id;
-  button.dataset.rollTitle = skill.name;
-  await actor.sheet._onRoll(event);
+  const pending = skill.createRoll("skill", actor) as CprChatRoll;
+  if (!(await pending.handleRollDialog(event, actor, skill))) return;
+  const roll = await skill.confirmRoll(pending);
+  await roll.roll();
+  const luck = roll.luck ?? 0;
+  if (Number.isInteger(luck) && luck > 0) {
+    const available = (actor.system as { stats: { luck: { value: number } } })
+      .stats.luck.value;
+    await actor.update({
+      "system.stats.luck.value": Math.max(0, available - luck),
+    });
+  }
+  await publishCprRoll(actor, skill, roll);
 }
 
 export function rentNeedsAttention(): boolean {

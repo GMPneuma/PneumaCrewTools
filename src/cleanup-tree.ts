@@ -292,18 +292,18 @@ export function buildCleanupTree(
     root("Setting").children.push(node);
     scan(entry.data.value, node, "", "", entry.id);
   }
-  // Client settings are stored separately for this browser/user, not in the world export.
+  // Show the current user’s preferences separately from world records.
   for (const config of world.settings?.settings?.values?.() ?? []) {
-    if (config.namespace !== "pneuma-crewtools" || config.scope !== "client")
+    if (config.namespace !== "pneuma-crewtools" || config.scope !== "user")
       continue;
     const node = make(
-      `ClientSetting.${config.key}`,
+      `UserSetting.${config.key}`,
       config.name ?? config.key,
-      "Client setting",
+      "User setting",
     );
-    node.location = `This browser / user → Crew Tools → ${config.key}`;
+    node.location = `Current user → Crew Tools → ${config.key}`;
     node.note =
-      "Static preference for this browser. Excluded from world record totals and export.";
+      "Static preference for the current user. Excluded from world record totals and export.";
     nodes.set(node.id, node);
     root("Setting").children.push(node);
     scan(
@@ -346,7 +346,7 @@ export function buildCleanupTree(
   const finish = (node: DataNode, path: string[]) => {
     if (
       !node.id.startsWith("Setting.") &&
-      !node.id.startsWith("ClientSetting.")
+      !node.id.startsWith("UserSetting.")
     )
       node.location = [...path, node.name].join(" → ");
     node.children.sort((a, b) => a.name.localeCompare(b.name));

@@ -4,202 +4,257 @@ import ts from "typescript";
 const { chromium } = await import(
   process.env.PNEUMA_PLAYWRIGHT_MODULE ?? "playwright"
 );
-const browser = await chromium.launch({ headless: true, channel: "msedge" });
-try {
-  const page = await browser.newPage({
-      viewport: { width: 1100, height: 750 },
-    }),
-    errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.setContent(
-    '<body style="background:#555"><div id="pneuma-crewtools-calendar"><span>Tuesday<br>February 6<br>2078</span></div></body>',
-  );
-  await page.addStyleTag({
-    content: fs.readFileSync("src/styles/pneuma-crewtools.css", "utf8"),
-  });
-  await page.evaluate(() => {
-    globalThis.exports = {};
-    globalThis.$ = (root) => ({ 0: root });
-    globalThis.ContextMenu = class {
-      constructor(element, selector, entries, options) {
-        this.options = options;
-        this.entries = entries;
-        this.target = element[0].querySelector(selector);
-        element[0].addEventListener(options.eventName, (event) => {
-          if (
-            !event.target.closest(selector) ||
-            event.target.closest("#context-menu")
-          )
-            return;
-          if (this.menu) {
-            this.close();
-            return;
-          }
-          void this.render($(this.target));
-        });
-      }
-      async render() {
-        this.options.onOpen(); // Native callback can precede insertion.
-        await Promise.resolve();
-        this.menu = document.createElement("nav");
-        this.menu.id = "context-menu";
-        for (const entry of this.entries) {
-          const item = document.createElement("div");
-          item.className = "context-item";
-          item.textContent = entry.name;
-          item.addEventListener("click", (event) => {
-            event.stopPropagation();
-            entry.callback();
-            this.close();
-          });
-          this.menu.append(item);
-        }
-        this.target.style.position = "relative";
-        this.target.append(this.menu);
-      }
-      async close() {
-        this.menu?.remove();
-        this.menu = null;
-        this.options.onClose();
-      }
-    };
-    globalThis.SettingsConfig = class {
-      constructor(_obj, options) {
-        this.options = options;
-      }
-      render() {
-        globalThis.opened = this.options;
-      }
-    };
-    globalThis.game = {
-      modules: new Map([
-        [
-          "pneuma-combattools",
-          {
-            id: "pneuma-combattools",
-            title: "Pneuma's Combat Tools",
-            active: true,
-          },
-        ],
-        [
-          "pneuma-crewtools",
-          {
-            id: "pneuma-crewtools",
-            title: "Pneuma's Crew Tools",
-            active: true,
-          },
-        ],
-      ]),
-      settings: {
-        settings: new Map([
-          [
-            "pneuma-combattools.hud",
-            { namespace: "pneuma-combattools", scope: "client", config: true },
-          ],
-        ]),
-        menus: new Map(),
+
+const sources = Object.fromEntries(
+  ["constants", "foundry-form", "player-settings"].map((name) => [
+    name,
+    ts.transpileModule(fs.readFileSync(`src/${name}.ts`, "utf8"), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
       },
-    };
+    }).outputText,
+  ]),
+);
+const template = fs.readFileSync(
+  "static/templates/player-settings.hbs",
+  "utf8",
+);
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  const page = await browser.newPage();
+  await page.setContent(
+    '<div id="pneuma-crewtools-calendar"><span>February 6, 2078</span></div>',
+  );
+  await page.addStyleTag({ path: "src/styles/pneuma-crewtools.css" });
+  // Exercise the native layout contract with a direct-child selector.
+  await page.addStyleTag({
+    content: `
+      .standard-form > .form-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .standard-form > .form-group > label { flex: 1; }
+      .standard-form > .form-group > .form-fields {
+        flex: 1;
+        display: flex;
+        justify-content: flex-end;
+      }
+      .standard-form > .form-group > .hint { flex: 1 0 100%; }
+    `,
   });
   await page.addScriptTag({
-    content: ts.transpileModule(
-      fs.readFileSync("src/player-settings.ts", "utf8"),
-      {
-        compilerOptions: {
-          module: ts.ModuleKind.CommonJS,
-          target: ts.ScriptTarget.ES2022,
+    path: "node_modules/handlebars/dist/handlebars.min.js",
+  });
+  await page.evaluate(
+    ({ sources, template }) => {
+      const id = "pneuma-combattools";
+      const key = id + ".hud";
+      const instances = new Map();
+      const modules = {};
+      const updates = [];
+      window.updates = updates;
+      class ApplicationV2 {
+        constructor(options) {
+          this.options = options;
+        }
+        async _prepareContext() {
+          return {};
+        }
+        _attachPartListeners() {}
+        async render() {
+          const context = await this._prepareContext({});
+          const form = document.createElement("form");
+          form.id = this.options.id;
+          form.className = "application pneuma-crewtools";
+          form.innerHTML = Handlebars.compile(template)(context);
+          this.element = form;
+          instances.set(form.id, this);
+          this._attachPartListeners("content", form.firstElementChild, {});
+          form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const handler =
+              modules["foundry-form"].CrewToolsForm.DEFAULT_OPTIONS.form
+                .handler;
+            void handler.call(this, event, form, {
+              object: Object.fromEntries(new FormData(form)),
+            });
+          });
+          document.body.append(form);
+          return this;
+        }
+      }
+      class StringField {
+        toFormGroup({ label, hint }, { name, value }) {
+          const row = document.createElement("div");
+          row.className = "form-group";
+          const labelElement = document.createElement("label");
+          labelElement.textContent = label;
+          labelElement.htmlFor = name;
+          const fields = document.createElement("div");
+          fields.className = "form-fields";
+          const input = document.createElement("input");
+          input.id = name;
+          input.name = name;
+          input.value = value;
+          fields.append(input);
+          row.append(labelElement, fields);
+          if (hint) {
+            const hintElement = document.createElement("p");
+            hintElement.className = "hint";
+            hintElement.textContent = hint;
+            row.append(hintElement);
+          }
+          return row;
+        }
+      }
+      class BooleanField extends StringField {
+        toFormGroup(group, input) {
+          const row = super.toFormGroup(group, input);
+          const checkbox = row.querySelector("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = input.value;
+          return row;
+        }
+      }
+      class ContextMenu {
+        constructor(root, selector, entries, options) {
+          this.options = options;
+          root.addEventListener(options.eventName, (event) => {
+            if (!event.target.closest(selector)) return;
+            this.menu = document.createElement("nav");
+            this.menu.id = "context-menu";
+            for (const entry of entries) {
+              const button = document.createElement("button");
+              button.textContent = entry.name;
+              button.onclick = () => {
+                entry.callback();
+                this.close();
+              };
+              this.menu.append(button);
+            }
+            document.body.append(this.menu);
+            options.onOpen();
+          });
+        }
+        close() {
+          this.menu?.remove();
+          this.options.onClose();
+        }
+      }
+      window.foundry = {
+        applications: {
+          instances,
+          api: { ApplicationV2, HandlebarsApplicationMixin: (base) => base },
+          ux: { ContextMenu },
         },
-      },
-    ).outputText,
-  });
-  await page.evaluate(() => {
-    const root = document.getElementById("pneuma-crewtools-calendar");
-    exports.addPlayerSettingsGear(root);
-    exports.addPlayerSettingsGear(root);
-  });
-  assert.equal(
-    await page
-      .locator("#pneuma-crewtools-calendar .pneuma-player-settings-launcher")
-      .count(),
-    1,
+        data: { fields: { StringField, BooleanField } },
+      };
+      window.game = {
+        user: { isGM: false },
+        i18n: { localize: (label) => label },
+        modules: new Map([
+          [id, { id, title: "Pneuma's Combat Tools", active: true }],
+          ["pneuma-visualtools", {id:"pneuma-visualtools", title:"Visual Tools", active:true}],
+        ]),
+        settings: {
+          settings: new Map([
+            [
+              key,
+              {
+                namespace: id,
+                scope: "client",
+                config: true,
+                type: String,
+                name: "HUD style",
+              },
+            ],
+            [
+              id + ".hide",
+              {
+                namespace: id,
+                scope: "client",
+                config: true,
+                type: Boolean,
+                name: "Hide HUD",
+                hint: "Hide the HUD on this device.",
+              },
+            ],
+            [
+              id + ".private",
+              {
+                namespace: id,
+                scope: "world",
+                config: true,
+                type: String,
+                name: "GM setting",
+              },
+            ],
+          ]),
+          menus: new Map([["pneuma-visualtools.quickStyles", {
+            namespace: "pneuma-visualtools", name: "Quick Styles", restricted: false,
+            type: class { render() { document.body.dataset.stylesOpened = "true"; } }
+          }]]),
+          get: (_module, key) => (key === "hide" ? false : "default"),
+          set: async (...args) => updates.push(args),
+        },
+      };
+      for (const [name, code] of Object.entries(sources)) {
+        const exports = {};
+        new Function("exports", "require", code)(
+          exports,
+          (request) => modules[request.slice(2)],
+        );
+        modules[name] = exports;
+      }
+      const root = document.getElementById("pneuma-crewtools-calendar");
+      modules["player-settings"].addPlayerSettingsGear(root);
+      modules["player-settings"].addPlayerSettingsGear(root);
+    },
+    { sources, template },
   );
-  const gear = page.getByRole("button", {
-    name: "User Settings",
-    exact: true,
-  });
-  const initialPosition = await gear.boundingBox();
-  assert.equal(await gear.getAttribute("title"), null);
-  await page.evaluate(() => {
-    const root = document.getElementById("pneuma-crewtools-calendar");
-    root.classList.add("has-external-shortcuts");
-    root.style.setProperty("--pneuma-shortcut-count", "1");
-  });
-  assert.equal((await gear.boundingBox()).x, initialPosition.x);
-  assert.equal((await gear.boundingBox()).y, initialPosition.y);
+
+  const gear = page.getByRole("button", { name: "User Settings" });
+  assert.equal(await gear.count(), 1);
   await gear.click();
-  assert.equal((await gear.boundingBox()).x, initialPosition.x);
-  assert.equal((await gear.boundingBox()).y, initialPosition.y);
-  assert.equal(
-    await page.locator(".pneuma-user-settings-heading").textContent(),
-    "User Settings",
-  );
-  assert.equal(
-    await page
-      .locator("body > #context-menu.pneuma-user-settings-popup")
-      .count(),
-    1,
-  );
-  const surface = await page.locator("#context-menu").evaluate((el) => ({
-    z: getComputedStyle(el).zIndex,
-    bg: getComputedStyle(el).backgroundColor,
-  }));
-  assert.equal(surface.z, "2147483647");
-  assert.equal(surface.bg, "rgba(12, 14, 18, 0.96)");
-  assert.equal(
-    await page
-      .locator("#context-menu .context-item")
-      .filter({ hasText: "Crew Tools" })
-      .getAttribute("aria-disabled"),
-    "true",
-  );
-  await page
-    .locator("#context-menu .context-item")
-    .filter({ hasText: "Combat Tools" })
-    .click();
-  const style = await gear.evaluate((el) => ({
-    background: getComputedStyle(el).backgroundColor,
-    border: getComputedStyle(el).borderTopWidth,
-  }));
-  assert.equal(style.background, "rgba(0, 0, 0, 0)");
-  assert.equal(style.border, "0px");
-  await page.evaluate(() => {
-    const fixture = document.createElement("div");
-    fixture.className = "pneuma-player-settings";
-    fixture.innerHTML =
-      '<nav class="tabs">Sidebar</nav><div class="sidebar">Sidebar</div><div class="categories">Settings</div>';
-    document.body.append(fixture);
-  });
-  assert.equal(
-    await page.locator(".pneuma-player-settings nav.tabs").isVisible(),
-    false,
-  );
-  assert.equal(
-    await page.locator(".pneuma-player-settings .sidebar").isVisible(),
-    false,
-  );
-  assert.equal(
-    await page.locator(".pneuma-player-settings .categories").isVisible(),
-    true,
-  );
-  assert.equal(
-    await page.evaluate(() => opened.id),
-    "pneuma-player-settings-pneuma-combattools",
-  );
-  await gear.click();
+  assert.equal(await gear.getAttribute("aria-expanded"), "true");
   await gear.press("Escape");
   assert.equal(await gear.getAttribute("aria-expanded"), "false");
-  assert.deepEqual(errors, []);
-  console.log("Crew mini-HUD User Settings browser checks passed.");
+  await gear.click();
+  await page.getByRole("button", {name:"Quick Styles", exact:true}).click();
+  assert.equal(await page.locator("body").getAttribute("data-styles-opened"), "true");
+  await gear.click();
+  await page.getByRole("button", { name: "Combat Tools" }).click();
+  const hideHud = page.getByRole("checkbox", { name: "Hide HUD" });
+  const layout = await hideHud.evaluate((input) => {
+    const row = input.closest(".form-group");
+    const label = row.querySelector("label").getBoundingClientRect();
+    const field = input.getBoundingClientRect();
+    return {
+      sameRow: label.top < field.bottom && field.top < label.bottom,
+      fieldOnRight: field.left >= label.right,
+      standardFormParent: row.parentElement.classList.contains("standard-form"),
+      hint: row.querySelector(".hint").textContent,
+    };
+  });
+  assert.deepEqual(layout, {
+    sameRow: true,
+    fieldOnRight: true,
+    standardFormParent: true,
+    hint: "Hide the HUD on this device.",
+  });
+  await page.getByLabel("HUD style").fill("compact");
+  assert.equal(await page.getByLabel("GM setting").count(), 0);
+  assert.equal(await page.locator("form form").count(), 0);
+  await page.getByRole("button", { name: "Save Changes" }).click();
+  assert.deepEqual(await page.evaluate(() => updates), [
+    ["pneuma-combattools", "hud", "compact"],
+  ]);
+  console.log(
+    "PASS Player Settings gear, AppV2 form binding, and player-only save.",
+  );
 } finally {
   await browser.close();
 }

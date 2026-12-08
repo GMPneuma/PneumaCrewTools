@@ -38,7 +38,7 @@ Hustle RollTables remain native reference data. Upgrade Projects Actors remain n
 
 ## Configuration
 
-World/client settings retain appearance, rule options, exclusions, Discord mappings, feature toggles, default container and the last-entered payout date as a form preference. That preference is not the campaign clock or a history record.
+World/user settings retain appearance, rule options, exclusions, Discord mappings, feature toggles, default container and the last-entered payout date as a form preference. That preference is not the campaign clock or a history record.
 
 No payout history, attendance, faction scores, acknowledgments or pending Humanity obligations are read from or written to world settings, User flags or character Actor flags.
 

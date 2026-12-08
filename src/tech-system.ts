@@ -139,6 +139,6 @@ export async function removeItem(item: FoundryItem) {
       item.uninstall
     )
       await item.uninstall({ skipDialog: true });
-    await Item.deleteDocuments(ids);
+    await foundry.documents.Item.implementation.deleteDocuments(ids);
   }
 }

@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { MODULE_ID } from "./constants";
 import { CrewToolsForm } from "./foundry-form";
 import { createUniqueId } from "./id";
@@ -71,19 +72,15 @@ export class HqCatalogSettings extends CrewToolsForm {
     this.drafts = undefined;
     this.focusId = undefined;
   }
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-hq-catalog",
-      title: "Custom HQ Improvements",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/hq-catalog.hbs`,
-      width: 680,
-      height: "auto",
-      closeOnSubmit: false,
-      submitOnChange: false,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-hq-catalog",
+    position: { width: 680, height: "auto" },
+    window: { title: "Custom HQ Improvements" },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/hq-catalog.hbs`, scrollable: [".pneuma-window-body"] },
+  };
   override getData() {
     if (!game.user?.isGM) throw new Error("Only a GM can manage improvements.");
     this.drafts ??= structuredClone(
@@ -104,9 +101,9 @@ export class HqCatalogSettings extends CrewToolsForm {
         item.hasLevel2 = data["hasLevel2." + item.id] === true;
     }
   }
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (!root) return;
     const capture = () => {
       const data: Record<string, unknown> = {};
@@ -134,7 +131,7 @@ export class HqCatalogSettings extends CrewToolsForm {
           level2Description: "",
         });
         this.focusId = id;
-        this.render(false);
+        this.render();
       });
     for (const toggle of root.querySelectorAll<HTMLInputElement>(
       "[data-level-two]",
@@ -155,7 +152,7 @@ export class HqCatalogSettings extends CrewToolsForm {
         const id = button.dataset.deleteImprovement;
         const item = this.drafts?.find((i) => i.id === id);
         if (!item) return;
-        new Dialog({
+        crewDialog({
           title: "Delete Custom Improvement",
           content: `<p>Delete <strong>${recordEscape(item.name || "Untitled improvement")}</strong> from the catalog?</p><p>Purchased improvements are kept. Save Changes to apply this deletion.</p>`,
           buttons: {
@@ -165,12 +162,12 @@ export class HqCatalogSettings extends CrewToolsForm {
               callback: () => {
                 capture();
                 this.drafts = this.drafts?.filter((i) => i.id !== id);
-                this.render(false);
+                this.render();
               },
             },
           },
           default: "cancel",
-        }).render(true);
+        }).render({ force: true });
       });
     if (this.focusId) {
       const name = "name." + this.focusId;
@@ -241,7 +238,7 @@ export class HqCatalogSettings extends CrewToolsForm {
         ),
       );
       this.drafts = custom;
-      this.render(false);
+      this.render();
       ui.notifications.info("Custom improvements saved.");
     } catch (error) {
       ui.notifications.error(

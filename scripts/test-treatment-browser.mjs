@@ -1,3 +1,4 @@
+import { installDialogFixture } from "./support/dialog-v2-fixture.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import Handlebars from "handlebars";
@@ -52,6 +53,7 @@ try {
       wasCritical: () => false,
       handleRollDialog: async () => true,
       roll: async () => window.rolls.push("rolled"),
+      render: async () => '<div class="dice-roll">Native dice</div>',
     };
     const item = (name, type = "skill", system = {}) => ({
       name,
@@ -112,12 +114,17 @@ try {
         },
       },
     };
-    window.ChatMessage = {
+    const chatMessage = {
+      getSpeaker: ({ actor }) => ({ actor: actor.id, alias: actor.name }),
       applyRollMode() {},
       create: async (data) => window.messages.push(data),
     };
-    window.renderTemplate = async () =>
+    const renderTemplate = async () =>
       '<div class="rollcard"><div class="rollcard-top">Native roll</div></div>';
+    window.foundry = {
+      documents: { ChatMessage: { implementation: chatMessage } },
+      applications: { handlebars: { renderTemplate } },
+    };
     window.Dialog = class {
       constructor(config, options) {
         this.config = config;
@@ -126,7 +133,7 @@ try {
       render() {
         document.querySelector("main").remove();
         const root = document.createElement("div");
-        root.className = this.options.classes.join(" ") + " window-app";
+        root.className = this.options.classes.join(" ") + " application";
         root.style.width = this.options.width + "px";
         root.innerHTML = this.config.content;
         document.body.append(root);
@@ -135,7 +142,8 @@ try {
     };
     window.modules = { constants: { MODULE_ID: "pneuma-crewtools" } };
   });
-  for (const name of ["journal-format", "medtech-system", "treatment"]) {
+  await installDialogFixture(page);
+  for (const name of ["journal-format", "medtech-system", "cpr-roll-chat", "treatment"]) {
     const code = ts.transpileModule(
       fs.readFileSync("src/" + name + ".ts", "utf8"),
       {
@@ -150,7 +158,7 @@ try {
         const exports = {};
         new Function("exports", "require", code)(
           exports,
-          (key) => window.modules[key.slice(2)],
+          (key) => key === "./crew-dialog" ? { crewDialog: window.crewDialog } : window.modules[key.slice(2)],
         );
         window.modules[name] = exports;
       },

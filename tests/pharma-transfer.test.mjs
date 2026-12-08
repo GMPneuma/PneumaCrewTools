@@ -1,3 +1,4 @@
+import { foundryGlobals } from "./support/foundry-v13.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -133,7 +134,7 @@ function fixture() {
           target: ts.ScriptTarget.ES2022,
         },
       }).outputText,
-      {
+      foundryGlobals({
         exports,
         require: (k) =>
           k === "./calendar"
@@ -142,7 +143,7 @@ function fixture() {
         structuredClone,
         console,
         ...globals,
-      },
+      }),
     );
     return exports;
   }
@@ -473,11 +474,11 @@ function renderOffer(f, id = "offer") {
     addEventListener() {},
   };
   f.emit(
-    "renderChatMessage",
+    "renderChatMessageHTML",
     {
       getFlag: () => ({ id, targetId: "target" }),
     },
-    [{ querySelectorAll: () => [button], querySelector: () => null }],
+    { querySelectorAll: () => [button], querySelector: () => null },
   );
   return button.disabled;
 }

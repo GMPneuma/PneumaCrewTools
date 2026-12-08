@@ -61,3 +61,9 @@ export function nativeTime(calendar: NativeCalendar, value: string): number {
     );
   return result;
 }
+
+export function getCampaignDate(): string {
+  return game.time.calendar
+    ? nativeDate(game.time.calendar, game.time.worldTime)
+    : shimDate(game.time.worldTime);
+}

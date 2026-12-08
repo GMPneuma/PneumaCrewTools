@@ -93,42 +93,44 @@ try {
             "'": "&#39;",
           })[c],
       );
-    window.Dialog = class {
+    class DialogV2 {
       constructor(config) {
         this.config = config;
+        this.listeners = new Map();
       }
+      addEventListener(event, listener) { this.listeners.set(event, listener); }
       render() {
         const el = document.createElement("section");
-        el.className = "window-app pneuma-crewtools";
+        el.className = "application pneuma-crewtools";
         el.style.cssText = "width:600px;position:absolute;top:80px;left:60px;";
         el.innerHTML =
           '<header class="window-header">' +
-          this.config.title +
+          this.config.window.title +
           '</header><div class="window-content"><form>' +
           this.config.content +
-          '<footer class="dialog-buttons"></footer></form></div>';
+          '<footer class="form-footer"></footer></form></div>';
         document.body.appendChild(el);
-        this.element = [el];
-        for (const [key, button] of Object.entries(this.config.buttons)) {
+        this.element = el;
+        for (const button of this.config.buttons) {
           const b = document.createElement("button");
           b.type = "button";
-          b.dataset.action = key;
+          b.dataset.action = button.action;
           b.textContent = button.label;
-          b.onclick = () => this.submit(button);
+          b.onclick = (event) => button.callback(event, b, this);
           el.querySelector("footer").appendChild(b);
         }
         return this;
       }
-      async submit(button) {
-        await button.callback?.(this.element);
-        await this.close();
-      }
       async close() {
-        this.element[0].remove();
-        this.config.close?.();
+        this.element.remove();
+        this.listeners.get("close")?.();
       }
-    };
+    }
+    window.foundry = { applications: { api: { DialogV2 } } };
   });
+  const adapter = ts.transpileModule(fs.readFileSync("src/crew-dialog.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText.replace(/^export /gm, "");
   const js = ts
     .transpileModule(fs.readFileSync("src/tech-recovery.ts", "utf8"), {
       compilerOptions: {
@@ -140,7 +142,7 @@ try {
     .replace(/^export /gm, "");
   await page.addScriptTag({
     content:
-      js +
+      adapter + "\n" + js +
       '\ndocument.querySelector("[data-tech-recovery]").addEventListener("click",()=>reviewInterruptedTechAttempt("tech"));',
   });
   await page.locator("[data-tech-recovery]").click();

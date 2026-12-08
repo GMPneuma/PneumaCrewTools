@@ -48,7 +48,7 @@ try {
             async render() {
               document.querySelector("main").innerHTML =
                 await window.renderTemplate(await this.getData());
-              this.activateListeners([document.querySelector("main")]);
+              this.activateListeners(document.querySelector("main"));
               return this;
             }
             async close() {

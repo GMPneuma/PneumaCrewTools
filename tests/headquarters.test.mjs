@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 import Handlebars from "handlebars";
 import {
@@ -134,7 +134,7 @@ function fixture(
     },
   ).outputText;
   const dates = {};
-  vm.runInNewContext(
+  runInFoundryContext(
     ts.transpileModule(
       fs.readFileSync(
         new URL("../src/date-format.ts", import.meta.url),
@@ -146,7 +146,7 @@ function fixture(
   );
   deps["./date-format"] = dates;
   const forms = {};
-  vm.runInNewContext(
+  runInFoundryContext(
     ts.transpileModule(
       fs.readFileSync(
         new URL("../src/foundry-form.ts", import.meta.url),
@@ -163,7 +163,7 @@ function fixture(
   );
   deps["./foundry-form"] = forms;
   const refresh = {};
-  vm.runInNewContext(
+  runInFoundryContext(
     ts.transpileModule(
       fs.readFileSync(new URL("../src/ui-refresh.ts", import.meta.url), "utf8"),
       {
@@ -181,7 +181,7 @@ function fixture(
     if (deps["./" + name]) return deps["./" + name];
     if (extra[name]) return extra[name];
     const out = (extra[name] = {});
-    vm.runInNewContext(
+    runInFoundryContext(
       ts.transpileModule(fs.readFileSync("src/" + name + ".ts", "utf8"), {
         compilerOptions: {
           module: ts.ModuleKind.CommonJS,
@@ -216,7 +216,7 @@ function fixture(
   };
   deps["./hq-records"] = loadExtra("hq-records");
   deps["./rent"].hqRent = (actor) => deps["./hq-records"].readHqRent(actor.id);
-  vm.runInNewContext(code, {
+  runInFoundryContext(code, {
     exports,
     require: (k) =>
       k === "./action-coordinator"
@@ -280,8 +280,8 @@ test("Manage HQ renders immediately without acquiring a resource lock or writing
     },
   });
   let rendered = 0;
-  f.api.HeadquartersForm.prototype.render = function (force) {
-    assert.equal(force, true);
+  f.api.HeadquartersForm.prototype.render = function (options) {
+    assert.equal(options.force, true);
     assert.equal(this.getData().hasHq, false);
     rendered++;
   };
@@ -983,7 +983,7 @@ test("player HQ discovery and facility checks require both native document permi
   ];
   const loadFacility = (name) => {
     const exports = {};
-    vm.runInNewContext(
+    runInFoundryContext(
       ts.transpileModule(fs.readFileSync("src/" + name + ".ts", "utf8"), {
         compilerOptions: {
           module: ts.ModuleKind.CommonJS,

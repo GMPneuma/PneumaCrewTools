@@ -10,9 +10,7 @@ and treatment rolls, with character records stored in native Foundry Journals.
 ## Campaign calendar
 
 A small shared date display provides GM controls to set the campaign date and
-advance days. The date normally comes from Foundry world time. The optional
-**Use Simple Calendar** checkbox follows Simple Calendar's date and disables
-Crew Tools date controls; turning it off prompts for a replacement date.
+advance days. The date comes from Foundry world time.
 No calendar Journal is required or created.
 See [calendar usage, compatibility, and validation](docs/calendar.md).
 
@@ -95,7 +93,7 @@ Character bookkeeping is organized in one **Crew Tools — Character** Journal, 
 
 HQ management includes editable improvements, explicit Medbay/Workshop effects, shared IP corrections, and rent setup/payment progress. See [Headquarters](docs/headquarters.md).
 
-Players can choose **HUD only**, **Token Controls only**, or **Both** under **Module Settings → HUD → Crew Tools shortcut location**. This personal, client-scoped setting updates the shortcuts immediately; the calendar remains visible. Both is the default. **Hide Crew Tools HUD** hides the entire HUD and restores the original Foundry logo; token controls follow the shortcut setting.
+Players can choose **HUD only**, **Token Controls only**, or **Both** under **Module Settings → HUD → Crew Tools shortcut location**. This per-user setting updates the shortcuts immediately; the calendar remains visible. Both is the default. **Hide Crew Tools HUD** hides the entire HUD and restores the original Foundry logo; token controls follow the shortcut setting.
 
 GMs can use **GM Dashboard → Export Payout to Discord** to select any saved payout and copy its recorded rewards. Historical names, amounts, and pending-roll status come from the ledger; mentions use current Discord links. Exporting never applies rewards again.
 

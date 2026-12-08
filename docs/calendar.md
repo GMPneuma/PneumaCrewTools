@@ -2,29 +2,24 @@
 
 ## Using it
 
-### Optional Simple Calendar integration
+The blue city-clock display shows the current Foundry world date to players and
+GMs. Opening the display leaves the world clock at its current time.
 
-Enable **Use Simple Calendar** in Crew Tools settings and save. The checkbox defaults off. The status beneath it reports the source and whether Simple Calendar is available. When enabled, Crew Tools reads the active Simple Calendar date through its public `currentDateTime()` API and refreshes on its date-change/ready hooks. It does not write either clock while following Simple Calendar. Crew Tools date-setting and day-advance controls (including its API) are disabled; make changes in Simple Calendar.
+Click the HUD date or focus it and press Enter or Space to open the Campaign
+Calendar. It shows six days from yesterday through four days ahead and
+highlights today's card. A divider separates each date heading from its Day
+and Night forecasts and Fahrenheit temperatures. The HUD docks above the scene controls in
+Foundry's left column.
 
-Turning the checkbox off and saving opens **Switch to Crew Tools Calendar**. Select a valid date and choose **Set Date and Switch**. Cancel leaves Simple Calendar selected and does not change world time. The switch sets shared Foundry world time to midnight using Crew Tools' native-calendar/Gregorian conversion; other modules following world time may respond. If saving the source setting fails, Crew Tools attempts to restore the previous world time.
+GMs can open **Module Settings > Pneuma's Crew Tools > Calendar Holidays** to
+schedule one holiday per exact campaign date. Choose an icon, enter its hover
+text, and select **Save Holidays**. Everyone can see the icon and hover text on
+that day's card.
 
-If Simple Calendar is later disabled, uninstalled, or not ready, Crew Tools reports it as unavailable instead of silently using a different starting year. The checkbox can still be turned off to choose a new date. The integration supports Gregorian Cyberpunk dates; arbitrary fantasy calendar dates remain outside this module's date format. Integration tests use a mocked Simple Calendar API; live Foundry verification remains pending.
-
-### Crew Tools calendar mode
-
-The blue city-clock display replaces the Foundry logo in the upper-left corner and shows the current world
-date to players and GMs. It does not change the clock merely to initialize the UI.
-On v12, a world time of zero displays 1970-01-01 under the Gregorian shim.
-
-The blue date reads, for example, **Jan 1, 2078**. GMs can click the date to open
-the Campaign Calendar form, or focus it and press Enter or Space. The date remains passive for players. Its monospace text, dark translucent gradient, thin blue border, cyan left edge, and restrained shadow match the Combat Tools Biomonitor HUD. The compact 124px frame rounds its bottom-right corner to suit its upper-left screen placement. The weekday and year stay smaller than the month/day; the existing Crew and Biomon shortcuts keep their positions and status colors. It occupies the logo slot above the scene controls;
-if no logo exists, it falls back to the upper-left corner.
-
-To edit the date, open **Module Settings > Pneuma's Crew Tools > Campaign
-Calendar**. Enter the year, select the month, and enter the day, then click
-**Set date**. This supports jumps forward or backward, including between 2045
-and 2077. Invalid dates are rejected. The form also advances a positive whole
-number of days.
+To edit the date, choose **Edit Date** from the calendar. Enter the year, select the
+month, and enter the day, then click **Set date**. This supports jumps forward or
+backward, including between 2045 and 2077. Invalid dates are rejected. The form
+also advances a positive whole number of days.
 
 Players see the date without editing controls. When multiple GMs are connected,
 the active GM with the lowest Foundry User ID handles writes. Controls update
@@ -37,7 +32,76 @@ records and dates already entered in a form are not changed.
 
 Calendar changes do not award downtime, charge rent, or renew lifestyles.
 
+## Campaign weather
+
+The first active GM's client generates missing dates when the world loads or
+the campaign date changes. Forecasts are stored per world date and shared with
+players. Opening the calendar never advances the clock.
+
+The starter tables are in **Roll Tables > CrewTools Weather**. There are four
+seasonal condition tables and four seasonal temperature tables, all using
+`1d60`, plus `1d20` Night Change and `1d90` Rare Weather tables. Edit their
+results and ranges directly, or choose replacement world tables under
+**Module Settings > Pneuma's Crew Tools > Calendar Weather**.
+
+Each seasonal condition roll preserves the reference odds for the broad
+conditions. The entries within a category add variety while keeping its
+total range. For example, December through February uses 20 of the 60 results
+for overcast conditions.
+
+| Months | Clear | Light precipitation | Overcast | Heavy precipitation | Rare |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dec–Feb | 10 | 10 | 20 | 10 | 10 |
+| Mar–May | 10 | 20 | 10 | 10 | 10 |
+| Jun–Aug | 20 | 10 | 20 | 0 | 10 |
+| Sep–Nov | 20 | 10 | 20 | 0 | 10 |
+
+The first active GM's client upgrades stock starter odds in place. The Rare
+Weather upgrade preserves replacement images on existing rows. Tables with
+custom odds and saved forecasts keep their values.
+
+Use named text results. Set a result's image in Foundry to use that artwork
+on forecast cards. Forecasts save the selected image with their conditions.
+Replacing a result's image affects future rolls. To refresh the image on an
+already saved period, open **Edit Weather**, select the condition again, and save.
+An optional separate `Icon: fa-cloud` line provides a fallback when the
+result has no image. Other result description text appears on hover. The
+seasonal result **Roll rare weather** uses the Rare Weather table. Night
+Change recognizes **Hold**, **Ease**, and **Reroll**, or can return a condition
+directly. Rare weather is shown in amber with its description on hover.
+The rare table uses the event names from [Night City Weather](https://rtalsoriangames.com/wp-content/uploads/2021/07/RTG-CPR-NightCityWeather.pdf#page=3)
+and Crew Tools descriptions. Its nine event categories have equal odds.
+Lightning is split into Dry lightning and Deadly Thunderstorm. The
+temperature extreme uses Cold Snap at a daily midpoint of 60°F or below, or
+Heat Wave above that point. The midpoint comes from the independently rolled
+high and low band and the shared daily temperature shift.
+
+Crew Tools updates matching names on its existing Rare Weather table and
+saved forecasts. That update preserves the result IDs, descriptions,
+artwork, and temperatures.
+The starter results use local PNGs from the Meteocons Fill set. The first
+active GM's client fills blank and stock-dice thumbnails on existing starter
+weather results. A held condition uses its original artwork for both periods.
+Meteocons artwork is by Bas Milius, distributed under the MIT license with the
+module. The bundled PNGs were rendered from `@meteocons/svg-static` 0.1.0.
+
+Each new date gets a separate roll on its seasonal temperature table. The
+result gives a base daytime high and nighttime low. A shared `2d8 - 9` shift
+and an independent `1d6 - 1d6` adjustment for each period add variation.
+In a custom temperature table, put `High: 56` and `Low: 44` on separate
+lines in the result description. Enter whole degrees Fahrenheit.
+
+The first active GM can click **Edit Weather** beside **Edit Date** to edit all
+six displayed dates in one window. Change the condition or Fahrenheit
+temperature for any Day or Night row, then click **Save Weather** to apply
+the edits together.
+
 ## Compact Crew Tools HUD
+
+The Crew HUD **Scenes** button opens Foundry's scene navigation below the HUD
+and beside the scene controls. Foundry supplies the menu's layout and styling.
+Turn off **Replace Foundry Map Control Button** to restore Foundry's own
+button and menu position for your user.
 
 The docked HUD shows the month and day on the left (for example, **Nov 21**) with the four-digit year underneath. Month/day text is 26px; the year is 12px. A single 23px Player Hub icon sits to the right. It uses the attention color when payout acknowledgments or unspent downtime need attention; its tooltip shows the counts.
 
@@ -45,7 +109,7 @@ Players see their own payout status and unspent days across owned characters; GM
 
 The HUD retains its 132px by 70px metal/glass frame and 10px gap to scene controls. An extra 8px of top padding moves the date and icon down together. The date remains passive and the icon opens the Player Hub. No additional HUD data is stored.
 
-Appearance settings now include HUD Icon Color and HUD Attention Color, using the same native client color-picker framework as the date text.
+Appearance settings now include HUD Icon Color and HUD Attention Color, using the same native color-picker framework as the date text.
 
 ## Native world time is authoritative
 
@@ -55,21 +119,17 @@ never access Journals or module data settings. External world-time changes updat
 the display through
 Foundry's time hook; reconnecting reads the current clock.
 
-- **v12:** a Gregorian shim converts the clock's seconds to dates using UTC,
-  with 1970-01-01 as time zero. It writes through `game.time.advance(delta)`.
 - **Native calendar available:** `game.time.calendar.timeToComponents` and
   `componentsToTime` perform conversion, accounting for `years.yearZero` and
   zero-based month/day components. Writes use `game.time.set` when available.
   Dates must round-trip through the configured native calendar; this feature
   targets Gregorian Cyberpunk dates, not arbitrary fantasy calendars.
+- **Gregorian fallback:** When Foundry supplies no calendar instance, the adapter
+  uses UTC with 1970-01-01 as time zero and writes through `game.time.advance(delta)`.
 
 Setting a date sets midnight. Advancing days preserves the existing time within
 that day, although the UI displays only the date. UTC arithmetic avoids changes
 caused by the client's timezone or daylight-saving time.
-
-The adapter targets the documented v13/v14 APIs. The complete module's manifest
-remains restricted to v12 until compatible Cyberpunk RED releases and live-world
-verification support expanding it. The inherited UI still uses FormApplication.
 
 ## Module API
 
@@ -93,22 +153,54 @@ through Node, for example through NODE_PATH. Mock Foundry services cover clock
 reads/writes with Journal access disabled, permissions, queued advances, failures,
 native calendar reads/writes, and date controls.
 
-Live Foundry verification remains pending: check GM/player synchronization,
-form rendering and toolbar placement in an actual v12 Cyberpunk RED
-world; verify v13/v14 when compatible system releases are available.
+Live checks are pending for GM/player synchronization, form rendering, and HUD
+placement in a Foundry v13 Cyberpunk RED world.
 
 ## API references
 
-- [v12 GameTime](https://foundryvtt.com/api/v12/classes/client.GameTime.html)
 - [v13 GameTime](https://foundryvtt.com/api/v13/classes/foundry.helpers.GameTime.html)
-- [v14 GameTime](https://foundryvtt.com/api/v14/classes/foundry.helpers.GameTime.html)
 - [CalendarData](https://foundryvtt.com/api/v13/classes/foundry.data.CalendarData.html)
 - [TimeComponents](https://foundryvtt.com/api/v13/interfaces/foundry.data.types.TimeComponents.html)
 
 ## Appearance settings
 
-Module Settings > Pneuma's Crew Tools > Appearance: Calendar Font Color provides a native color picker. The default is Biomonitor blue (#b8efeb), matching the Combat Tools Biomonitor HUD. The former default aqua (#7fffea), if saved on this device, is updated to the Biomonitor text color on startup; other custom colors are retained. Saving applies immediately. This client setting affects only this device; it does not change campaign data or create Journals.
+Module Settings > Pneuma's Crew Tools > Appearance: Calendar Font Color provides a native color picker. The default is Biomonitor blue (#b8efeb), matching the Combat Tools Biomonitor HUD. The former default aqua (#7fffea), if saved for your user, is updated to the Biomonitor text color on startup; other custom colors are retained. Saving applies immediately. Foundry saves this preference for your user in this world.
 
 Future UI color options belong in the UI_COLORS registry in src/ui-appearance.ts. Each entry defines its setting key, label, hint, default six-digit hex color, and CSS custom property. Registration, color pickers, validation fallback, and immediate application are shared. Calendar styles consume --pneuma-calendar-font-color.
 
-Use **Reset HUD Colors to Defaults** in the HUD settings group to restore the calendar font, shortcut icon, and attention colors on this device. The reset saves and applies immediately and updates all three color pickers.
+Use **Reset HUD Colors to Defaults** in the HUD settings group to restore the calendar font, shortcut icon, and attention colors for your user. The reset saves and applies immediately and updates all three color pickers.
+
+## Calendar theme hooks
+
+Apply CSS custom properties to `.pneuma-campaign-calendar` to skin only the
+popup. The HUD and popup also accept the shared frame properties on a common
+ancestor. Values set on the popup take precedence over inherited values.
+
+All properties in the following table use the prefix `--pneuma-calendar-`.
+
+| Area | Property suffixes |
+| --- | --- |
+| Shared frame | `frame-background`, `frame-border`, `frame-shadow`, `accent`, `font-color` |
+| Popup frame | `frame-padding` |
+| Header and date button | `header-background`, `button-background`, `button-hover` |
+| Cards | `card-background`, `card-border`, `card-radius`, `card-padding`, `card-min-width`, `card-gap`, `section-gap` |
+| Current date | `today-background`, `today-label-color`, `accent` |
+| Typography and holidays | `font-family`, `muted-color`, `holiday-color` |
+| Weather | `weather-divider`, `period-gap`, `day-background`, `night-background`, `day-icon-color`, `night-icon-color`, `special-color` |
+| Weather sizing | `weather-icon-size`, `weather-temperature-size`, `weather-label-size`, `weather-edit-size` |
+
+Target `.pneuma-week-header` for the date toolbar,
+`.pneuma-week-manage-date` for the GM date button, `.pneuma-week-close` for
+the close button, and `.pneuma-week-day` for a card. Today's card carries
+`aria-current="date"`. Within each card,
+`.pneuma-week-weekday`, `.pneuma-week-date-label`, and `.pneuma-week-holiday`
+identify the weekday, date, and holiday icon. Weather periods expose
+`data-weather-period="day"` or `data-weather-period="night"` on
+`.pneuma-week-weather-period` and separate hooks for the
+`.pneuma-week-weather-label`, `.pneuma-week-weather-icon`, and
+`.pneuma-week-weather-condition`, `.pneuma-week-weather-temperature`,
+and `.pneuma-week-weather-edit`. Periods with rare weather carry
+`data-weather-special`.
+Bundled illustrations also expose `.pneuma-week-weather-art`. The day and
+night icon color properties apply to fallback glyphs, and the icon size
+property applies to both artwork and glyphs.

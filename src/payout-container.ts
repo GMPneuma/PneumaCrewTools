@@ -42,17 +42,16 @@ export function getDefaultPayoutContainerId(): string {
 }
 
 class PayoutContainerConfig extends CrewToolsForm {
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: `${MODULE_ID}-payout-container`,
-      title: "Pneuma's Crew Tools: Default Payout Container",
-      template: `modules/${MODULE_ID}/templates/payout-container.hbs`,
-      width: 480,
-      height: "auto",
-      closeOnSubmit: true,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: `${MODULE_ID}-payout-container`,
+    position: { width: 480, height: "auto" },
+    window: { title: "Pneuma's Crew Tools: Default Payout Container" },
+    form: { closeOnSubmit: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/payout-container.hbs`, scrollable: [".pneuma-window-body"] },
+  };
 
   override getData(): PayoutContainerConfigData {
     const containers = getPayoutContainers().map(({ id, name }) => ({
@@ -66,9 +65,9 @@ class PayoutContainerConfig extends CrewToolsForm {
     };
   }
 
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    const select = html[0]?.querySelector<HTMLSelectElement>(
+    const select = html.querySelector<HTMLSelectElement>(
       '[name="payoutContainerId"]',
     );
     if (select) select.value = select.dataset.selected ?? "";

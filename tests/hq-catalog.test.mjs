@@ -49,14 +49,12 @@ test("custom improvement costs are saved, editable, and independent of DLC defau
   form.getData();
   let add;
   form.activateListeners({
-    0: {
-      querySelector: () => ({
-        addEventListener: (_event, callback) => {
-          add = callback;
-        },
-      }),
-      querySelectorAll: () => [],
-    },
+    querySelector: () => ({
+      addEventListener: (_event, callback) => {
+        add = callback;
+      },
+    }),
+    querySelectorAll: () => [],
   });
   add();
   await form._updateObject(

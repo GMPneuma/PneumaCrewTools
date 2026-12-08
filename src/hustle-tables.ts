@@ -23,8 +23,9 @@ export function hustleTableData(
     flags: { [MODULE_ID]: { hustleRole: table.role, hustleSummaryVersion: 1 } },
     description: `<p>${escape(table.role)} weekly hustle.</p>`,
     results: table.rows.map((row) => ({
-      type: 0,
-      text: `<p>${escape(row.activity)}</p><p><strong>Rank 1 to 4:</strong> ${row.earnings[0]}eb · <strong>Rank 5 to 7:</strong> ${row.earnings[1]}eb · <strong>Rank 8 to 10:</strong> ${row.earnings[2]}eb</p>`,
+      type: "text",
+      name: row.activity,
+      description: `<p><strong>Rank 1 to 4:</strong> ${row.earnings[0]}eb · <strong>Rank 5 to 7:</strong> ${row.earnings[1]}eb · <strong>Rank 8 to 10:</strong> ${row.earnings[2]}eb</p>`,
       img: "icons/svg/coins.svg",
       weight: 1,
       range: [row.roll, row.roll],
@@ -49,7 +50,7 @@ export function ensureHustleTables(): Promise<void> {
       Array.from(game.folders).find(
         (f) => f.type === "RollTable" && f.name === "CrewTools" && !f.folder,
       ) ??
-      (await Folder.create({
+      (await foundry.documents.Folder.implementation.create({
         name: "CrewTools",
         type: "RollTable",
         folder: null,
@@ -68,7 +69,7 @@ export function ensureHustleTables(): Promise<void> {
         );
         continue;
       }
-      await RollTable.create(hustleTableData(table, folder.id));
+      await foundry.documents.RollTable.implementation.create(hustleTableData(table, folder.id));
     }
   });
   queue = next.catch(() => undefined);

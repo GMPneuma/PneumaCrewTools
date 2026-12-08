@@ -1,0 +1,25 @@
+<div class="standard-form pneuma-window-with-actions">
+  <div class="pneuma-window-body standard-form">
+    <p class="hint">Edit the tables in the Roll Tables sidebar or select another world table below. Changes apply when a new date gets a forecast.</p>
+    {{#each groups}}
+      <h3>{{name}}</h3>
+      {{#each rows}}
+        <div class="form-group">
+          <label for="pneuma-weather-table-{{key}}">{{name}}</label>
+          <div class="form-fields">
+            <select id="pneuma-weather-table-{{key}}" name="{{key}}">
+              <option value="">Use starter table</option>
+              {{#if missing}}<option value="{{selected}}" selected>Missing table</option>{{/if}}
+              {{#each options}}
+                <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+              {{/each}}
+            </select>
+          </div>
+        </div>
+      {{/each}}
+    {{/each}}
+  </div>
+  <footer class="form-footer pneuma-window-actions">
+    <button type="submit"><i class="fas fa-save" aria-hidden="true"></i> Save Weather Tables</button>
+  </footer>
+</div>

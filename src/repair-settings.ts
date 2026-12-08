@@ -27,18 +27,16 @@ export function armorRepairDays(
     : undefined;
 }
 class ArmorRepairSettings extends CrewToolsForm {
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-armor-repair",
-      title: "Armor Repair Times",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/armor-repair-settings.hbs`,
-      width: 460,
-      height: "auto",
-      closeOnSubmit: true,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-armor-repair",
+    position: { width: 460, height: "auto" },
+    window: { title: "Armor Repair Times" },
+    form: { closeOnSubmit: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/armor-repair-settings.hbs`, scrollable: [".pneuma-window-body"] },
+  };
   override getData() {
     const config = armorRepairConfig();
     return {

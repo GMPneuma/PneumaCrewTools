@@ -1,3 +1,4 @@
+import { foundryGlobals } from "./support/foundry-v13.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -12,12 +13,12 @@ function load(name, globals = {}, deps = {}) {
         target: ts.ScriptTarget.ES2022,
       },
     }).outputText,
-    {
+    foundryGlobals({
       exports: out,
       require: (k) => deps[k] ?? load(k.slice(2), globals, deps),
       structuredClone,
       ...globals,
-    },
+    }),
   );
   return out;
 }

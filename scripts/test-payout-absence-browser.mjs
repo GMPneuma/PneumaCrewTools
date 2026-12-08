@@ -16,7 +16,7 @@ try {
     ),
   )({ players: [] });
   await page.setContent(
-    '<div class="pneuma-crewtools" style="width:1100px">' + html + "</div>",
+    '<form class="pneuma-crewtools" style="width:1100px">' + html + "</form>",
   );
   await page.addStyleTag({
     content:

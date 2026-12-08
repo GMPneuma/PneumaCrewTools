@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { CrewToolsForm } from "./foundry-form";
 import { displayDate } from "./date-format";
 import { accessibleCrewActors, isActorExcluded } from "./actor-policy";
@@ -20,7 +21,7 @@ export function registerDiscordLinks(): void {
   game.settings.register(MODULE_ID, DISCORD_MARKDOWN_ENABLED_SETTING, {
     name: "Show Discord Markdown after payout",
     hint: "Open a copy-ready Discord summary after a payout is applied.",
-    scope: "client",
+    scope: "user",
     config: true,
     type: Boolean,
     default: true,
@@ -60,17 +61,16 @@ interface DiscordLinksConfigData {
 }
 
 class DiscordLinksConfig extends CrewToolsForm {
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: `${MODULE_ID}-discord-links`,
-      title: "Pneuma's Crew Tools: Discord Links",
-      template: `modules/${MODULE_ID}/templates/discord-links.hbs`,
-      width: 520,
-      height: "auto",
-      closeOnSubmit: true,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: `${MODULE_ID}-discord-links`,
+    position: { width: 520, height: "auto" },
+    window: { title: "Pneuma's Crew Tools: Discord Links" },
+    form: { closeOnSubmit: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/discord-links.hbs`, scrollable: [".pneuma-window-body"] },
+  };
 
   override getData(): DiscordLinksConfigData {
     const links = getDiscordLinks();
@@ -85,9 +85,9 @@ class DiscordLinksConfig extends CrewToolsForm {
     };
   }
 
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    html[0]
+    html
       ?.querySelectorAll<HTMLSelectElement>("[data-mention-kind]")
       .forEach((select) => {
         select.value = select.dataset.selected ?? "user";
@@ -258,7 +258,7 @@ export function showDiscordSummary(markdown: string): void {
   textarea.textContent = markdown;
   content.append(intro, textarea);
 
-  new Dialog({
+  crewDialog({
     title: "Discord payout summary",
     content: content.outerHTML,
     buttons: {
@@ -267,7 +267,7 @@ export function showDiscordSummary(markdown: string): void {
         label: "Copy Markdown",
         callback: (html) => {
           const value =
-            html[0]?.querySelector<HTMLTextAreaElement>("textarea")?.value;
+            html.querySelector<HTMLTextAreaElement>("textarea")?.value;
           if (!value) return;
           void navigator.clipboard.writeText(value).then(
             () => ui.notifications.info("Discord payout summary copied."),
@@ -280,7 +280,7 @@ export function showDiscordSummary(markdown: string): void {
       },
     },
     default: "copy",
-  }).render(true);
+  }).render({ force: true });
 }
 
 function formatAdjustment(amount: number): string {

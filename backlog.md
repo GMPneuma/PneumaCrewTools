@@ -1,6 +1,6 @@
 # CrewTools backlog
 
-Updated: 2026-09-29
+Updated: 2026-11-25
 
 Edit each **Status** directly. Priorities are initial suggestions, not an agreed work order.
 
@@ -192,6 +192,40 @@ This is the editable work list. [Detailed roadmap](docs/ROADMAP.md) and [integra
 - [ ] Define the visual behavior and when it appears, or mark the idea Dropped.
 
 **Notes:** docs/ROADMAP.md: Included in 0.8.5. The low-EMP status button already exists.
+
+### BL-012 - Enhance the campaign calendar
+
+**Priority:** Medium
+
+**Status:** In progress
+
+**Problem:** The calendar HUD shows the current date and gives the GM date controls.
+
+**Desired result:** Expand the Crew Tools calendar around Foundry world time.
+
+**Done when:**
+
+- [x] Add a rolling six-day calendar accessible from the HUD for GMs and players.
+- [x] Add holiday icons and hover text managed in world settings.
+- [ ] Verify the expanded calendar follows Foundry world time in a v13 world.
+
+### BL-013 - Add campaign weather
+
+**Priority:** Medium
+
+**Status:** In progress
+
+**Problem:** Crew Tools has no campaign weather display.
+
+**Desired result:** Add weather to the Crew Tools calendar.
+
+The calendar displays saved day and night forecasts from editable world
+RollTables. The primary GM can override either period.
+
+**Done when:**
+
+- [x] Define where weather appears, how it is set, and when it changes.
+- [ ] Verify that GMs and players see the expected weather for the campaign date.
 
 ## Done or dropped
 

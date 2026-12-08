@@ -1,50 +1,60 @@
-<form class="discord-links-form" autocomplete="off">
-  <p>
-    Link each character Actor to either their Discord User ID or an individual
-    Discord Role ID. An individual role should be assigned only to that
-    character's player; shared roles mention everyone who has the role. In
-    Discord, enable
-    <b>Developer Mode</b>, then right-click the user or role and copy its ID.
-  </p>
+<div class="standard-form discord-links-form pneuma-window-with-actions">
+  <div class="pneuma-window-body standard-form">
+    <p class="hint">
+      Link each character Actor to either their Discord User ID or an individual
+      Discord Role ID. An individual role should be assigned only to that
+      character's player; shared roles mention everyone who has the role. In
+      Discord, enable
+      <b>Developer Mode</b>, then right-click the user or role and copy its ID.
+    </p>
 
-  <div class="discord-links-list">
-    <label class="discord-crew-link">
-      <strong>Everyone / Whole Crew</strong>
-      <span>Role ID only</span>
-      <input
-        type="text"
-        inputmode="numeric"
-        name="ids.__everyone__"
-        value="{{crewRoleId}}"
-        placeholder="Whole-crew Discord role ID"
-        maxlength="22"
-      />
-    </label>
-    {{#each players}}
-      <label>
-        <strong>{{actorName}}</strong>
-        <select
-          name="kinds.{{actorId}}"
-          aria-label="Discord mention type"
-          data-mention-kind
-          data-selected="{{mentionKind}}"
-        >
-          <option value="user">User ID</option>
-          <option value="role">Individual Role ID</option>
-        </select>
-        <input
-          type="text"
-          inputmode="numeric"
-          name="ids.{{actorId}}"
-          value="{{discordId}}"
-          placeholder="Discord user or role ID"
-          maxlength="22"
-        />
-      </label>
-    {{else}}
-      <p>No eligible character Actors exist in this world.</p>
-    {{/each}}
+    <div class="discord-links-list">
+      <div class="form-group discord-crew-link">
+        <label for="crew-discord-everyone">Everyone / Whole Crew</label>
+        <div class="form-fields">
+          <input
+            type="text"
+            id="crew-discord-everyone"
+            inputmode="numeric"
+            name="ids.__everyone__"
+            value="{{crewRoleId}}"
+            placeholder="Whole-crew Discord role ID"
+            maxlength="22"
+          />
+        </div>
+        <p class="hint">Role ID only.</p>
+      </div>
+      {{#each players}}
+        <div class="form-group">
+          <label for="crew-discord-id-{{actorId}}">{{actorName}}</label>
+          <div class="form-fields discord-player-fields">
+            <select
+              name="kinds.{{actorId}}"
+              aria-label="Discord mention type"
+              data-mention-kind
+              data-selected="{{mentionKind}}"
+            >
+              <option value="user">User ID</option>
+              <option value="role">Individual Role ID</option>
+            </select>
+            <input
+              type="text"
+              id="crew-discord-id-{{actorId}}"
+              inputmode="numeric"
+              name="ids.{{actorId}}"
+              value="{{discordId}}"
+              placeholder="Discord user or role ID"
+              maxlength="22"
+            />
+          </div>
+        </div>
+      {{else}}
+        <p>No eligible character Actors exist in this world.</p>
+      {{/each}}
+    </div>
   </div>
-
-  <button type="submit"><i class="fas fa-save"></i> Save Discord Links</button>
-</form>
+  <footer class="pneuma-window-actions form-footer crew-settings-footer">
+    <button type="submit"><i class="fas fa-save" aria-hidden="true"></i>
+      Save Discord Links</button>
+  </footer>
+</div>

@@ -1,141 +1,28 @@
-import { refreshHudShortcuts } from "./hud-shortcuts";
+import { refreshHudShortcuts, updateHudPopupLayout } from "./hud-shortcuts";
 import { isPrimaryGM as primaryGM } from "./action-coordinator";
 import { CrewToolsForm } from "./foundry-form";
 import { MODULE_ID } from "./constants";
+import { calendarHolidays, registerCalendarHolidays } from "./calendar-holidays";
+import { ensureForecasts, registerWeather, savedForecasts } from "./calendar-weather";
+import { weatherIconImage } from "./calendar-weather-icons";
+import { editCalendarWeather, registerCalendarWeatherMenu } from "./calendar-weather-settings";
 import {
   DAY_SECONDS,
-  nativeDate,
+  getCampaignDate,
   nativeTime,
   parseDate,
   shiftDate,
-  shimDate,
 } from "./calendar-date";
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 let queue: Promise<unknown> = Promise.resolve();
 let ready = false;
-let calendarWindow: FormApplication | undefined;
-export const SIMPLE_CALENDAR_SETTING = "useSimpleCalendar";
-let switchingCalendar = false;
-let confirmedSwitch = false;
-export function usesSimpleCalendar(): boolean {
-  return game.settings.get(MODULE_ID, SIMPLE_CALENDAR_SETTING) === true;
-}
-function simpleCalendarDate(): string {
-  const api = (
-    globalThis as typeof globalThis & {
-      SimpleCalendar?: {
-        api?: {
-          currentDateTime(): {
-            year: number;
-            month: number;
-            day: number;
-          } | null;
-        };
-      };
-    }
-  ).SimpleCalendar?.api;
-  if (
-    !game.modules?.get("foundryvtt-simple-calendar")?.active ||
-    !api?.currentDateTime
-  )
-    throw new Error(
-      "Simple Calendar is unavailable. Enable it or turn off Use Simple Calendar in Crew Tools settings and set a new date.",
-    );
-  const parts = api.currentDateTime();
-  if (
-    !parts ||
-    ![parts.year, parts.month, parts.day].every(Number.isSafeInteger)
-  )
-    throw new Error("Waiting for Simple Calendar to provide a date.");
-  const value = `${String(parts.year).padStart(4, "0")}-${String(parts.month + 1).padStart(2, "0")}-${String(parts.day + 1).padStart(2, "0")}`;
-  parseDate(value);
-  return value;
-}
-export function calendarStatus(): string {
-  if (!usesSimpleCalendar()) return "Using Crew Tools calendar.";
-  try {
-    return (
-      "Using Simple Calendar: " +
-      simpleCalendarDate() +
-      ". Change dates in Simple Calendar."
-    );
-  } catch (error) {
-    return error instanceof Error
-      ? error.message
-      : "Simple Calendar unavailable.";
-  }
-}
-function requireLocalCalendar(): void {
-  if (usesSimpleCalendar() || switchingCalendar)
-    throw new Error(
-      "Change the campaign date in Simple Calendar, or turn off Use Simple Calendar in settings.",
-    );
-}
-function refreshCalendarSource(): void {
-  renderCalendar();
-  if (calendarWindow?.rendered) calendarWindow.render(false);
-  for (const element of document.querySelectorAll<HTMLElement>(
-    "[data-crew-calendar-status]",
-  ))
-    element.textContent = calendarStatus();
-}
-// Called before the setting is written: cancel leaves the source and clock untouched.
-function promptCalendarSwitch(): void {
-  if (switchingCalendar) return;
-  try {
-    requireGM();
-  } catch (error) {
-    report(error);
-    return;
-  }
-  switchingCalendar = true;
-  let current = "";
-  try {
-    current = simpleCalendarDate();
-  } catch {
-    /* Require an explicit date if the module was removed. */
-  }
-  new Dialog({
-    title: "Switch to Crew Tools Calendar",
-    content: `<form><p>Set the campaign date Crew Tools should use.</p><div class="form-group"><label>New date</label><input type="date" name="campaignDate" min="0001-01-01" max="9999-12-31" value="${current}" required></div><p>This sets shared Foundry world time to midnight. Other time-based modules, including Simple Calendar if still active, may also respond.</p></form>`,
-    buttons: {
-      cancel: { label: "Cancel" },
-      switch: {
-        label: "Set Date and Switch",
-        callback: (html) => {
-          const value =
-            html[0]?.querySelector<HTMLInputElement>('[name="campaignDate"]')
-              ?.value ?? "";
-          void serial(async () => {
-            requireGM();
-            parseDate(value);
-            if (!usesSimpleCalendar()) return;
-            const before = game.time.worldTime;
-            try {
-              await changeDate(value);
-              confirmedSwitch = true;
-              await game.settings.set(
-                MODULE_ID,
-                SIMPLE_CALENDAR_SETTING,
-                false,
-              );
-            } catch (error) {
-              if (game.time.worldTime !== before)
-                await game.time.advance(before - game.time.worldTime);
-              throw error;
-            } finally {
-              confirmedSwitch = false;
-              refreshCalendarSource();
-            }
-          }).catch(report);
-        },
-      },
-    },
-    default: "cancel",
-    close: () => {
-      switchingCalendar = false;
-    },
-  }).render(true);
-}
+let calendarWindow: CampaignCalendarForm | undefined;
+let weekWindow: CampaignWeekWindow | undefined;
+let weatherOpen = false;
+let weatherClosing = false;
+let weatherOperation: Promise<unknown> = Promise.resolve();
+let forecastDate: string | undefined;
+let calendarRevision = 0;
 function requireGM(): void {
   if (!game.user?.isGM)
     throw new Error("Only a GM can change the campaign date.");
@@ -157,16 +44,17 @@ function report(error: unknown): void {
       : "The calendar could not be updated.",
   );
 }
-export function getCampaignDate(): string {
-  if (usesSimpleCalendar()) return simpleCalendarDate();
-  return game.time.calendar
-    ? nativeDate(game.time.calendar, game.time.worldTime)
-    : shimDate(game.time.worldTime);
+export { getCampaignDate } from "./calendar-date";
+function readableCampaignDate(): string | undefined {
+  try {
+    return getCampaignDate();
+  } catch {
+    return undefined;
+  }
 }
 export function setCampaignDate(value: string): Promise<void> {
   return serial(async () => {
     requireGM();
-    requireLocalCalendar();
     parseDate(value);
     await changeDate(value);
   });
@@ -188,7 +76,6 @@ export function advanceCampaignDays(days: number): Promise<void> {
     return Promise.reject(new Error("Enter a positive whole number of days."));
   return serial(async () => {
     requireGM();
-    requireLocalCalendar();
     const remainder =
       ((game.time.worldTime % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS;
     await changeDate(shiftDate(getCampaignDate(), days), remainder);
@@ -201,38 +88,30 @@ export class CampaignCalendarForm extends CrewToolsForm {
     this.#busy = true;
     try {
       await action();
-      this.render(true);
+      this.render({ force: true });
     } catch (error) {
       report(error);
     } finally {
       this.#busy = false;
     }
   }
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: "pneuma-crewtools-calendar-form",
-      title: "Modify GameTime Date",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/calendar.hbs`,
-      width: 420,
-      height: "auto",
-      closeOnSubmit: false,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: "pneuma-crewtools-calendar-form",
+    position: { width: 420, height: "auto" },
+    window: { title: "Modify GameTime Date" },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/calendar.hbs` },
+  };
   override getData(): object {
-    let current = "";
-    try {
-      current = getCampaignDate();
-    } catch {
-      /* Show source status instead of a false fallback date. */
-    }
+    const current = readableCampaignDate();
     const selected = parseDate(current || "2045-01-01");
+    const canEdit = primaryGM();
     return {
       currentDate: current
         ? `${selected.getUTCMonth() + 1}-${selected.getUTCDate()}-${selected.getUTCFullYear()}`
         : "Unavailable",
-      calendarStatus: calendarStatus(),
       year: selected.getUTCFullYear(),
       day: selected.getUTCDate(),
       months: [
@@ -254,17 +133,17 @@ export class CampaignCalendarForm extends CrewToolsForm {
         selected: index === selected.getUTCMonth(),
       })),
       initialized: Boolean(current),
-      canEdit: primaryGM(),
-      readOnly: !primaryGM() || usesSimpleCalendar(),
+      canEdit,
+      readOnly: !canEdit,
     };
   }
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    html[0]
+    html
       ?.querySelector("[data-calendar-advance]")
       ?.addEventListener("click", () => {
         const days = Number(
-          html[0]?.querySelector<HTMLInputElement>('[name="days"]')?.value,
+          html.querySelector<HTMLInputElement>('[name="days"]')?.value,
         );
         void this.#perform(() => advanceCampaignDays(days));
       });
@@ -299,11 +178,198 @@ export function openCampaignCalendar(): void {
   if (!game.user?.isGM) return;
   try {
     calendarWindow ??= new CampaignCalendarForm();
-    calendarWindow.render(true);
+    calendarWindow.render({ force: true });
   } catch (error) {
     report(error);
   }
 }
+const weekDayFormat = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  timeZone: "UTC",
+});
+const cardDateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const currentDateFormat = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "full",
+  timeZone: "UTC",
+});
+
+function calendarDates(today: Date): Date[] {
+  return Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(today);
+    date.setUTCDate(today.getUTCDate() + index - 1);
+    return date;
+  });
+}
+
+function dateKey(date: Date): string {
+  return date.toISOString().split("T")[0]!;
+}
+
+function canForecast(date: Date): boolean {
+  const year = date.getUTCFullYear();
+  return year >= 1 && year <= 9999;
+}
+
+function requestForecast(retry = false): void {
+  if (!ready || !game.user?.isGM || !primaryGM()) return;
+  const current = readableCampaignDate();
+  if (!current || (!retry && current === forecastDate)) return;
+  forecastDate = current;
+  const dates = calendarDates(parseDate(current)).filter(canForecast).map(dateKey);
+  void ensureForecasts(dates).catch(report);
+}
+
+function refreshOpenCalendar(): void {
+  ++calendarRevision;
+  weekWindow?.refreshIfStale();
+}
+
+class CampaignWeekWindow extends HandlebarsApplicationMixin(ApplicationV2) {
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: "pneuma-crewtools-calendar-week",
+    classes: ["pneuma-campaign-calendar"],
+    position: { width: 744, height: "auto" },
+    window: { title: "Campaign Calendar" },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/calendar-week.hbs` },
+  };
+
+  #displayedDate?: string;
+  #displayedRevision = 0;
+
+  protected override async _prepareContext(options: object): Promise<object> {
+    const context = await super._prepareContext(options);
+    const current = readableCampaignDate();
+    this.#displayedDate = current;
+    this.#displayedRevision = calendarRevision;
+    const canManage = primaryGM();
+    if (!current) return { ...context, canManage };
+
+    const today = parseDate(current);
+    const holidays = new Map(calendarHolidays().map((holiday) => [holiday.date, holiday]));
+    const forecasts = savedForecasts();
+    return {
+      ...context,
+      canManage,
+      current,
+      currentDate: currentDateFormat.format(today),
+      days: calendarDates(today).map((date, index) => {
+        const iso = dateKey(date);
+        const forecast = forecasts[iso];
+        return {
+          iso,
+          weekday: weekDayFormat.format(date),
+          dateLabel: cardDateFormat.format(date),
+          relativeLabel: index === 0 ? "Yesterday" : index === 1 ? "Today" : "",
+          isToday: index === 1,
+          holiday: holidays.get(iso),
+          periods: (["day", "night"] as const).map((period) => {
+            const weather = forecast?.[period];
+            const night = period === "night";
+            const icon = weather?.icon ?? (night ? "fa-moon" : "fa-sun");
+            const condition = weather?.name ?? "Awaiting forecast";
+            return {
+              period,
+              label: night ? "Night" : "Day",
+              icon: night && icon === "fa-sun" ? "fa-moon"
+                : night && icon === "fa-cloud-sun" ? "fa-cloud-moon" : icon,
+              iconImage: weather?.image ?? (weather && weatherIconImage(icon, condition, period, weather.special)),
+              condition,
+              tooltip: weather?.note ? `${condition} — ${weather.note}` : condition,
+              temperature: weather ? `${weather.temperature}°` : "—",
+              temperatureLabel: weather ? `${weather.temperature} degrees Fahrenheit` : "Temperature unavailable",
+              special: weather?.special === true,
+              pending: !weather,
+            };
+          }),
+        };
+      }),
+    };
+  }
+
+  refreshIfStale(): void {
+    if (
+      this.rendered &&
+      (this.#displayedRevision !== calendarRevision ||
+        readableCampaignDate() !== this.#displayedDate)
+    )
+      void this.render({ focus: false }).then((window) => window.refreshIfStale()).catch(report);
+  }
+
+  protected override _attachPartListeners(
+    partId: string,
+    html: HTMLElement,
+    options: CrewRenderOptions,
+  ): void {
+    super._attachPartListeners(partId, html, options);
+    html
+      .querySelector("[data-calendar-manage]")
+      ?.addEventListener("click", openCampaignCalendar);
+    html.querySelector("[data-calendar-close]")?.addEventListener("click", () => {
+      closeCampaignWeek();
+      document.querySelector<HTMLElement>("#pneuma-crewtools-calendar .pneuma-calendar-date")?.focus();
+    });
+    html.querySelector("[data-calendar-edit-weather]")?.addEventListener("click", () => {
+      if (!this.#displayedDate) return;
+      const dates = calendarDates(parseDate(this.#displayedDate))
+        .filter(canForecast)
+        .map((date) => ({ iso: dateKey(date), label: currentDateFormat.format(date) }));
+      void editCalendarWeather(dates).catch(report);
+    });
+  }
+}
+
+function setWeatherOpen(open: boolean): void {
+  weatherOpen = open;
+  document.body.toggleAttribute("data-pneuma-weather-open", open);
+  if (!open) document.body.removeAttribute("data-pneuma-weather-ready");
+  document.querySelector(".pneuma-calendar-date")?.setAttribute("aria-expanded", String(open));
+}
+
+function closeCampaignWeek(): void {
+  if (!weatherOpen) return;
+  setWeatherOpen(false);
+  weatherOperation = weatherOperation.then(async () => {
+    if (weatherOpen || !weekWindow?.rendered) return;
+    weatherClosing = true;
+    try {
+      await weekWindow.close();
+    } finally {
+      weatherClosing = false;
+    }
+  }).catch(report);
+}
+
+function openCampaignWeek(): void {
+  if (weatherOpen) {
+    closeCampaignWeek();
+    return;
+  }
+  updateHudPopupLayout();
+  document.dispatchEvent(new Event("pneumaCrewWeatherOpened"));
+  setWeatherOpen(true);
+  requestForecast(true);
+  if (!weekWindow) {
+    weekWindow = new CampaignWeekWindow();
+    weekWindow.addEventListener("close", () => {
+      if (!weatherClosing) setWeatherOpen(false);
+    });
+  }
+  weatherOperation = weatherOperation.then(async () => {
+    if (!weatherOpen) return;
+    const weather = await weekWindow!.render({ force: true });
+    if (!weatherOpen) return;
+    document.body.setAttribute("data-pneuma-weather-ready", "");
+    weather.refreshIfStale();
+  }).catch(error => { setWeatherOpen(false); report(error); });
+}
+
 // Retain the native node, including handlers and attributes, for exact restoration.
 let displacedLogo: HTMLElement | null = null;
 export const HIDE_HUD_SETTING = "hideCrewHud";
@@ -316,8 +382,11 @@ function hudHidden(): boolean {
 }
 function renderCalendar(): void {
   if (!ready) return;
+  requestForecast();
+  weekWindow?.refreshIfStale();
   let root = document.getElementById("pneuma-crewtools-calendar");
   if (hudHidden()) {
+    closeCampaignWeek();
     if (root) {
       if (displacedLogo && !document.getElementById("logo"))
         root.replaceWith(displacedLogo);
@@ -332,8 +401,12 @@ function renderCalendar(): void {
     root.id = "pneuma-crewtools-calendar";
     root.className = "pneuma-calendar";
     root.setAttribute("aria-label", "Crew Tools HUD");
+    const controlsColumn = document.getElementById("ui-left-column-1");
     const logo = document.getElementById("logo");
-    if (logo) {
+    if (controlsColumn) {
+      root.classList.add("pneuma-calendar--docked");
+      controlsColumn.prepend(root);
+    } else if (logo) {
       root.classList.add("pneuma-calendar--logo-slot");
       displacedLogo = logo;
       logo.replaceWith(root);
@@ -372,17 +445,17 @@ function renderCalendar(): void {
   if (!label) {
     label = document.createElement("span");
     label.className = "pneuma-calendar-date";
-    if (game.user?.isGM) {
-      label.setAttribute("role", "button");
-      label.tabIndex = 0;
-      label.title = "Modify date";
-      label.addEventListener("click", openCampaignCalendar);
-      label.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        openCampaignCalendar();
-      });
-    }
+    label.setAttribute("role", "button");
+    label.setAttribute("aria-controls", "pneuma-crewtools-calendar-week");
+    label.setAttribute("aria-expanded", String(weatherOpen));
+    label.tabIndex = 0;
+    label.title = "Open campaign calendar";
+    label.addEventListener("click", openCampaignWeek);
+    label.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      openCampaignWeek();
+    });
     const weekdayLine = document.createElement("span"),
       dayLine = document.createElement("span"),
       yearLine = document.createElement("span");
@@ -407,58 +480,16 @@ function renderCalendar(): void {
 export function registerCampaignCalendar(
   refreshHud: () => void = () => {},
 ): void {
-  game.settings.register(MODULE_ID, SIMPLE_CALENDAR_SETTING, {
-    name: "Use Simple Calendar",
-    hint: "Use Simple Calendar's date and manage date changes there. Turning this off prompts for a new Crew Tools date.",
-    scope: "world",
-    config: true,
-    type: Boolean,
-    default: false,
-    onChange: () => refreshCalendarSource(),
-  });
-  Hooks.on("preUpdateSetting", (setting, changes) => {
-    if (
-      setting.key !== MODULE_ID + "." + SIMPLE_CALENDAR_SETTING ||
-      confirmedSwitch
-    )
-      return;
-    if (
-      (changes.value === false || changes.value === "false") &&
-      usesSimpleCalendar()
-    ) {
-      promptCalendarSwitch();
-      return false;
-    }
-  });
-  Hooks.on("renderSettingsConfig", (_app, html) => {
-    const root = html instanceof HTMLElement ? html : html[0];
-    const row = root
-      ?.querySelector(
-        '[name="' + MODULE_ID + "." + SIMPLE_CALENDAR_SETTING + '"]',
-      )
-      ?.closest(".form-group");
-    if (!row) return;
-    let status = row.querySelector<HTMLElement>("[data-crew-calendar-status]");
-    if (!status) {
-      status = document.createElement("p");
-      status.className = "notes";
-      status.dataset.crewCalendarStatus = "";
-      status.setAttribute("role", "status");
-      row.append(status);
-    }
-    status.textContent = calendarStatus();
-  });
-  Hooks.on("simple-calendar-date-time-change", () => {
-    if (usesSimpleCalendar()) refreshCalendarSource();
-  });
-  Hooks.on("simple-calendar-ready", () => {
-    if (usesSimpleCalendar()) refreshCalendarSource();
-  });
-  // Client preference applies immediately and never changes the campaign clock.
+  registerCalendarHolidays(refreshOpenCalendar);
+  registerWeather(refreshOpenCalendar, () => requestForecast(true));
+  registerCalendarWeatherMenu();
+  document.addEventListener("pneumaCrewMapOpened", closeCampaignWeek);
+  document.addEventListener("pneumaCrewBiomonitorOpened", closeCampaignWeek);
+  // User preference applies immediately and never changes the campaign clock.
   game.settings.register(MODULE_ID, HIDE_HUD_SETTING, {
     name: "Hide Crew Tools HUD",
-    hint: "Hide the entire calendar and Hub HUD on this device and restore the original Foundry logo. Token Controls shortcuts remain available according to your shortcut setting.",
-    scope: "client",
+    hint: "Hide the entire calendar and Hub HUD for your user and restore the original Foundry logo. Token Controls shortcuts remain available according to your shortcut setting.",
+    scope: "user",
     config: true,
     type: Boolean,
     default: false,

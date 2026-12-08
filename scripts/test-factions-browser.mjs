@@ -10,7 +10,7 @@ try {
   const html = Handlebars.compile(
     fs.readFileSync("static/templates/payout-window.hbs", "utf8"),
   )({ players: [], factions: [{ id: "f1", name: "Tyger Claws" }] });
-  await page.setContent(html);
+  await page.setContent("<form>" + html + "</form>");
   const source = ts.transpileModule(
     fs.readFileSync("src/payout-window.ts", "utf8"),
     {
@@ -51,7 +51,7 @@ try {
     const rows = root.querySelector("[data-individual-payouts]");
     rows.innerHTML =
       '<div data-individual-row data-actor-id="a1"><div data-individual-entries></div><button type="button" data-add-individual-entry>Add</button></div>';
-    new exports.PayoutWindow().activateListeners([root]);
+    new exports.PayoutWindow().activateListeners(root);
   }, source);
   await page.locator("[data-add-individual-entry]").click();
   const faction = page.locator(

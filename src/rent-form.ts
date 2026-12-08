@@ -38,26 +38,21 @@ const report = (error: unknown) =>
 export function openRent(actorId?: string): void {
   rentWindow ??= new RentForm();
   rentWindow.actorId = actorId;
-  rentWindow.render(true);
+  rentWindow.render({ force: true });
 }
 class RentForm extends CrewToolsForm {
   actorId?: string;
   private busy = false;
   private draft?: { actorId: string; choice: RentChoice };
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-rent",
-      title: "Rent & Lifestyle",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/rent.hbs`,
-      width: 600,
-      height: "auto",
-      resizable: true,
-      closeOnSubmit: false,
-      scrollY: [".window-content"],
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-rent",
+    position: { width: 600, height: "auto" },
+    window: { title: "Rent & Lifestyle", resizable: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/rent.hbs`, scrollable: [""] },
+  };
   override getData() {
     const actors = accessibleCrewActors(),
       actor =
@@ -164,9 +159,9 @@ class RentForm extends CrewToolsForm {
       }),
     };
   }
-  override activateListeners(html: FoundryHtml) {
+  override activateListeners(html: HTMLElement) {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (!root) return;
     const field = (name: string) =>
       root.querySelector<HTMLInputElement | HTMLSelectElement>(
@@ -188,12 +183,12 @@ class RentForm extends CrewToolsForm {
         input.addEventListener("change", () => {
           if (this.actorId)
             this.draft = { actorId: this.actorId, choice: selectedChoice() };
-          this.render(false);
+          this.render();
         }),
       );
     root.querySelector('[name="rentActor"]')?.addEventListener("change", () => {
       this.actorId = field("rentActor");
-      this.render(false);
+      this.render();
     });
     root
       .querySelectorAll<HTMLButtonElement>("[data-rent-action]")
@@ -248,7 +243,7 @@ class RentForm extends CrewToolsForm {
             .catch(report)
             .finally(() => {
               this.busy = false;
-              this.render(false);
+              this.render();
               void reconcileRent().catch(report);
             });
         });
@@ -260,20 +255,15 @@ class RentSettings extends CrewToolsForm {
   private housing?: RentRate[];
   private lifestyles?: RentRate[];
   private modifiers?: string;
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-rent-settings",
-      title: "Rent & Lifestyle Settings",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/rent-settings.hbs`,
-      width: 960,
-      height: "auto",
-      resizable: true,
-      scrollY: [".window-content"],
-      closeOnSubmit: false,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-rent-settings",
+    position: { width: 960, height: "auto" },
+    window: { title: "Rent & Lifestyle Settings", resizable: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/rent-settings.hbs`, scrollable: [".pneuma-window-body"] },
+  };
   override getData() {
     if (!game.user?.isGM)
       throw new Error("Only a GM can manage rent settings.");
@@ -287,9 +277,9 @@ class RentSettings extends CrewToolsForm {
       modifiers: this.modifiers,
     };
   }
-  override activateListeners(html: FoundryHtml) {
+  override activateListeners(html: HTMLElement) {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (!root) return;
     const capture = () => {
       for (const kind of ["housing", "lifestyles"] as const)
@@ -318,7 +308,7 @@ class RentSettings extends CrewToolsForm {
             name: "",
             cost: 0,
           });
-          this.render(false);
+          this.render();
         }),
       );
     root
@@ -370,7 +360,7 @@ export function registerRentSettings() {
     restricted: true,
   });
   const refresh = coalesceRefresh(() => {
-    if (rentWindow?.rendered) rentWindow.render(false, { focus: false });
+    if (rentWindow?.rendered) rentWindow.render({ focus: false });
   });
   const refreshPage = (page: FoundryJournalPage) => {
     const key = page.getFlag?.(MODULE_ID, "recordKey");

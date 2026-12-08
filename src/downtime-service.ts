@@ -482,7 +482,7 @@ async function executeDowntimeCommand(
         const reward: HustleReward = {
           tableId: tables[0]!.id,
           resultId: result.id,
-          resultText: tableResultText(result.text),
+          resultText: tableResultText(result),
           roll: resultRoll,
           roleName: role.name,
           rank: role.rank,
@@ -588,7 +588,7 @@ async function executeDowntimeCommand(
       });
       // Chat is informational; failure cannot undo or repeat a committed payment.
       try {
-        await ChatMessage.create({
+        await foundry.documents.ChatMessage.implementation.create({
           speaker: { actor: actor.id, alias: actor.name },
           whisper: activityRollRecipients(actor),
           type: 5,

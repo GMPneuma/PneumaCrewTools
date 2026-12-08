@@ -16,7 +16,7 @@ try {
   const base = `<style>body{font:16px Arial;background:#444} .app{width:580px;padding:10px;background:#eee} input,select,button{font:inherit;min-width:0;padding:5px;box-sizing:border-box} .form-group{display:flex;align-items:center;gap:8px;margin:8px 0}.form-group label{flex:0 0 110px}.form-group select{flex:1} button{cursor:pointer} ${css}</style>`;
   await page.setContent(
     base +
-      `<main class="app pneuma-crewtools">` +
+      `<form class="app pneuma-crewtools">` +
       render("rent", {
         hasActor: true,
         ready: true,
@@ -64,7 +64,7 @@ try {
           },
         ],
       }) +
-      `</main>`,
+      `</form>`,
   );
   assert.equal(await page.locator("form").count(), 1);
   assert.equal(
@@ -100,14 +100,16 @@ try {
     .locator('[data-rent-action="residence"]')
     .boundingBox();
   const note = await page.locator(".rent-save-row .notes").boundingBox();
+  const saveRow = await page.locator(".rent-save-row").first().boundingBox();
+  assert.ok(note.x + note.width <= save.x, "the explanation precedes Save");
   assert.ok(
-    note.x >= save.x + save.width,
-    "save explanation sits beside the button",
+    Math.abs(save.x + save.width - (saveRow.x + saveRow.width)) < 2,
+    "Save Choices is right-aligned",
   );
   await page.screenshot({ path: "rent-preview.png", fullPage: true });
   await page.setContent(
     base +
-      `<main class="app pneuma-crewtools">` +
+      `<form class="app pneuma-crewtools">` +
       render("payout-inbox", {
         status: {
           money: "4,300",
@@ -119,7 +121,7 @@ try {
         },
         rent: { pending: 700, due: true },
       }) +
-      `</main>`,
+      `</form>`,
   );
   const pending = page.getByText("Rent Payment Processing: 700 eb", {
     exact: true,

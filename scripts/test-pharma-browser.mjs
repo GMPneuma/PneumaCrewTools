@@ -21,7 +21,7 @@ const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const page = await browser.newPage();
   await page.setContent(
-    '<div class="pneuma-crewtools" style="width:540px">' + html + "</div>",
+    '<form class="pneuma-crewtools" style="width:540px">' + html + "</form>",
   );
   await page.addStyleTag({
     content:

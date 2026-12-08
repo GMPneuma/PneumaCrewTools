@@ -1,3 +1,4 @@
+import { foundryGlobals } from "./support/foundry-v13.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
@@ -21,7 +22,7 @@ export function loadTransactionModule(
         },
       },
     ).outputText;
-    vm.runInNewContext(code, {
+    vm.runInNewContext(code, foundryGlobals({
       exports,
       require: (key) => overrides[key] ?? load(key.slice(2)),
       game,
@@ -31,7 +32,7 @@ export function loadTransactionModule(
       setTimeout,
       clearTimeout,
       ...globals,
-    });
+    }));
     return exports;
   }
   return load(name);

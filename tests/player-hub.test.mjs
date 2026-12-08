@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 import Handlebars from "handlebars";
 function load(name, globals, deps) {
@@ -15,7 +15,7 @@ function load(name, globals, deps) {
       },
     },
   ).outputText;
-  vm.runInNewContext(code, {
+  runInFoundryContext(code, {
     exports,
     require: (k) => {
       if (k === "./hq-benefits") return load("hq-benefits", globals, {});
@@ -210,9 +210,9 @@ function fixture() {
       clearTimeout: (id) => timers.delete(id),
       FormApplication: class {
         activateListeners() {}
-        render(force, options) {
+        render(options = {}) {
           this.rendered = true;
-          renders.push({ force, options, app: this });
+          renders.push({ force: options.force ?? false, options, app: this });
           return this;
         }
         static get defaultOptions() {
@@ -463,8 +463,7 @@ test("Treatment opens for the selected Hub actor and remains available without a
       this.click = fn;
     },
   };
-  form.activateListeners([
-    {
+  form.activateListeners({
       querySelector: (selector) =>
         selector === "[data-hub-actor]"
           ? select
@@ -472,8 +471,7 @@ test("Treatment opens for the selected Hub actor and remains available without a
             ? button
             : null,
       querySelectorAll: () => [],
-    },
-  ]);
+    });
   select.change({ currentTarget: select });
   button.click({ currentTarget: button });
   assert.equal(button.disabled, true);
@@ -505,13 +503,11 @@ test("resource tile shortcuts open the selected actor's native ledgers", async (
   const html = template(data);
   for (const property of ["wealth", "improvementPoints", "reputation"])
     assert.match(html, new RegExp('data-hub-ledger="' + property + '"'));
-  form.activateListeners([
-    {
+  form.activateListeners({
       querySelector: () => null,
       querySelectorAll: (selector) =>
         selector === "[data-hub-ledger]" ? buttons : [],
-    },
-  ]);
+    });
   for (const button of buttons) button.click();
   await Promise.resolve();
   assert.deepEqual(calls, ["wealth", "improvementPoints", "reputation"]);

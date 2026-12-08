@@ -75,8 +75,8 @@ export async function ensureServerRooms(): Promise<void> {
       Array.from(game.folders).find(
         (f) => f.type === "Item" && f.name === "CrewTools" && !f.folder,
       ) ??
-      (await Folder.create({ name: "CrewTools", type: "Item", sorting: "a" }));
-    await Item.create({
+      (await foundry.documents.Folder.implementation.create({ name: "CrewTools", type: "Item", sorting: "a" }));
+    await foundry.documents.Item.implementation.create({
       name: hq.name + " — NET Architecture",
       type: "netarch",
       folder: folder.id,
@@ -125,7 +125,7 @@ export function registerServerRooms(): void {
 }
 export function openServerRoom(hqId: string): void {
   const item = serverRoomItem(hqId);
-  if (serverRoomLink(hqId)) item?.sheet?.render(true);
+  if (serverRoomLink(hqId)) item?.sheet?.render({ force: true });
   else
     ui.notifications.info(
       "A GM must be online to prepare or grant access to this NET Architecture.",

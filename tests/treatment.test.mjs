@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 
 function fixture() {
@@ -32,6 +32,7 @@ function fixture() {
       return true;
     },
     roll: async () => calls.push({ rolled: true }),
+    render: async () => '<div class="dice-roll">Native dice</div>',
   };
   const item = (name, type = "skill", system = {}) => ({
     name,
@@ -97,7 +98,7 @@ function fixture() {
         },
       },
     ).outputText;
-    vm.runInNewContext(code, {
+    runInFoundryContext(code, {
       exports,
       require: (p) => load(p.slice(2)),
       game,
@@ -110,14 +111,19 @@ function fixture() {
       },
       renderTemplate: async (_path, r) => {
         assert.equal(r.criticalCard, true);
+        assert.match(r.diceHTML, /Native dice/);
         return '<div class="rollcard"><div class="rollcard-top">Native roll</div></div>';
       },
       ChatMessage: {
+        getSpeaker: ({ actor }) => ({ actor: actor.id, alias: actor.name }),
         applyRollMode: (data, mode) => {
           data.mode = mode;
           data.blind = true;
         },
-        create: async (data) => messages.push(data),
+        create: async (data) => {
+          assert.equal(data.rolls[0], roll);
+          messages.push(data);
+        },
       },
       console,
     });

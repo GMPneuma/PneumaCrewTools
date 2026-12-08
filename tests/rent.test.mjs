@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 import Handlebars from "handlebars";
 import { journalWorld } from "./journal-world.mjs";
@@ -55,6 +55,7 @@ function fixture() {
   const hooks = new Map();
   const forms = [];
   const dialogs = [];
+  const messages = [];
   const docs = journalWorld(game),
     cache = new Map();
   const hqs = [{ id: "hq", actorId: hq.id, name: "Home", improvements: [] }];
@@ -71,7 +72,7 @@ function fixture() {
         },
       },
     ).outputText;
-    vm.runInNewContext(source, {
+    runInFoundryContext(source, {
       exports: out,
       require: (key) =>
         key === "./calendar"
@@ -81,6 +82,12 @@ function fixture() {
             : load(key.slice(2), clientGame, clientCache),
       game: clientGame,
       ...docs,
+      ChatMessage: {
+        getSpeaker: ({ actor }) => ({ actor: actor.id, alias: actor.name }),
+        applyRollMode() {},
+        create: async (message) => messages.push(message),
+      },
+      renderTemplate: async (_path, roll) => roll.diceHTML,
       structuredClone,
       console,
       foundry: { utils: { randomID: () => "id" + ++seq } },
@@ -138,6 +145,7 @@ function fixture() {
     hooks,
     forms,
     dialogs,
+    messages,
     date: (v) => (date = v),
   };
 }
@@ -381,7 +389,7 @@ test("player form pays its current dropdown choices without saving preferences f
           : [];
     },
   };
-  form.activateListeners([root]);
+  form.activateListeners(root);
   inputs.modifier.change();
   assert.equal(form.getData().bills[0].rent.amount, 500);
   assert.equal(f.api.characterRent("A").bills.length, 0);
@@ -803,7 +811,6 @@ test("homeless Endurance shortcut uses the selected owned character's native rol
     lifestyle: "food",
   });
   assert.equal(f.api.rentStatus("A").homeless, true);
-  f.a.items = [{ id: "endurance", name: "Endurance", type: "skill" }];
   let rolled = 0;
   const event = {
     currentTarget: { dataset: {} },
@@ -811,18 +818,36 @@ test("homeless Endurance shortcut uses the selected owned character's native rol
     ctrlKey: false,
     metaKey: false,
   };
-  f.a.sheet = {
-    async _onRoll(e) {
-      assert.equal(this, f.a.sheet);
+  f.a.system.stats = { luck: { value: 4 } };
+  const roll = {
+    luck: 2,
+    async handleRollDialog(e, actor, item) {
       assert.equal(e, event);
-      assert.equal(e.currentTarget.dataset.itemId, "endurance");
-      assert.equal(e.currentTarget.dataset.rollType, "skill");
-      rolled++;
+      assert.equal(actor, f.a);
+      assert.equal(item.id, "endurance");
+      return true;
     },
+    async roll() { rolled++; },
+    wasCritical: () => false,
+    render: async () => "Native Endurance dice",
   };
+  f.a.items = [{
+    id: "endurance",
+    name: "Endurance",
+    type: "skill",
+    createRoll(type, actor) {
+      assert.equal(type, "skill");
+      assert.equal(actor, f.a);
+      return roll;
+    },
+    confirmRoll: async (pending) => pending,
+  }];
   f.game.user = f.one;
   await f.api.rollHousingEndurance("A", event);
   assert.equal(rolled, 1);
+  assert.equal(f.a.system.stats.luck.value, 2);
+  assert.equal(f.messages[0].rolls[0], roll);
+  assert.equal(f.messages[0].content, "Native Endurance dice");
   f.game.user = f.two;
   await assert.rejects(f.api.rollHousingEndurance("A", event), /owned crew/);
   f.game.user = f.one;

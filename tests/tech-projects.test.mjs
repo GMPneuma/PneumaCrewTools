@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 
 function fixture() {
@@ -165,7 +165,7 @@ function fixture() {
         },
       },
     ).outputText;
-    vm.runInNewContext(code, {
+    runInFoundryContext(code, {
       ...globals,
       exports,
       require: (p) => load(p.slice(2)),
@@ -1189,7 +1189,7 @@ test("armor repair settings default off, expose price tiers, reject invalid days
 // Exercise the adapter with native-shaped modifier arrays, including dialog changes.
 function techAdapter() {
   const exports = {};
-  vm.runInNewContext(
+  runInFoundryContext(
     ts.transpileModule(fs.readFileSync("src/tech-system.ts", "utf8"), {
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,

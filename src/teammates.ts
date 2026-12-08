@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { MODULE_ID } from "./constants";
 import { queueAction } from "./action-coordinator";
 import {
@@ -227,10 +228,10 @@ export async function rollLoyalty(execId: string, slot: number) {
   // Accept only the two supported formulas and retain the original default.
   const formula =
     game.settings.get(MODULE_ID, "loyaltyCheckDie") === "1d10" ? "1d10" : "1d6";
-  const roll = await new Roll(formula).evaluate();
+  const roll = await new foundry.dice.Roll(formula).evaluate();
   const success = roll.total < member.loyalty;
   // The result is informational: no Loyalty, assignment, or Actor state is changed.
-  await ChatMessage.create({
+  await foundry.documents.ChatMessage.implementation.create({
     speaker: { actor: exec.id, alias: exec.name },
     whisper: activityRollRecipients(exec),
     rolls: [roll],
@@ -289,24 +290,24 @@ function promptTeammate(
   apply: (root: HTMLElement) => Promise<void>,
   refresh: () => void,
 ) {
-  new Dialog({
+  crewDialog({
     title,
     content,
     buttons: {
+      cancel: { label: "Cancel" },
       save: {
         label: "Save",
         callback: (html) => {
-          const root = html[0];
+          const root = html;
           if (!root) return;
           void apply(root)
             .then(refresh)
             .catch((error) => ui.notifications.error(String(error)));
         },
       },
-      cancel: { label: "Cancel" },
     },
     default: "cancel",
-  }).render(true);
+  }).render({ force: true });
 }
 export function bindTeammates(
   root: HTMLElement,
@@ -321,7 +322,7 @@ export function bindTeammates(
           action = button.dataset.teamAction;
         const member = readSlots(execId)[slot];
         if (action === "open" && member) {
-          game.actors.get(member.actorId)?.sheet?.render(true);
+          game.actors.get(member.actorId)?.sheet?.render({ force: true });
           return;
         }
         if (action === "add") {

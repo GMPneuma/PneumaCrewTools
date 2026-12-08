@@ -14,42 +14,34 @@
   --pneuma-purple: #6f4b8b;
   --pneuma-link: #1f5f99;
   --pneuma-accent-soft: rgba(143, 32, 40, 0.16);
-  --pneuma-panel: rgba(0, 0, 0, 0.055);
-  --pneuma-panel-strong: rgba(0, 0, 0, 0.1);
+  --pneuma-panel: color-mix(in srgb, var(--color-text-primary, #222) 5.5%, transparent);
+  --pneuma-panel-strong: color-mix(in srgb, var(--color-text-primary, #222) 10%, transparent);
   --pneuma-row: color-mix(
     in srgb,
-    var(--cpr-background-window, #d0d0d0) 88%,
-    var(--cpr-text-normal, #222) 12%
+    var(--background-color, #d0d0d0) 88%,
+    var(--color-text-primary, #222) 12%
   );
   --pneuma-drop-zone: color-mix(
     in srgb,
-    var(--cpr-background-window, #d0d0d0) 80%,
-    var(--cpr-text-normal, #222) 20%
+    var(--background-color, #d0d0d0) 80%,
+    var(--color-text-primary, #222) 20%
   );
   box-sizing: border-box;
 }
 
-#controls [data-tool="pneuma-crewtools"] i {
-  color: #ffd24a;
-  text-shadow:
-    0 0 3px #7a4700,
-    0 0 7px #ffb000;
+#controls .pneuma-crewtools-inbox-pending {
+  color: var(--color-level-warning, #d95b64);
 }
 
-#controls [data-tool="pneuma-crewtools-inbox"] i {
-  color: #7fdcff;
-  text-shadow: 0 0 5px #006a8f;
-}
-
-#controls
-  [data-tool="pneuma-crewtools-inbox"]
-  i.pneuma-crewtools-inbox-pending {
-  color: #d95b64;
-  text-shadow: 0 0 6px #6f1119;
-}
-
-.pneuma-crewtools .window-content {
-  padding: 0;
+@supports (color: light-dark(black, white)) {
+  .pneuma-crewtools {
+    --pneuma-accent: light-dark(#8f2028, #e06a72);
+    --pneuma-blue: light-dark(#2b6f9f, #6eb4e3);
+    --pneuma-green: light-dark(#2f7d3c, #73c283);
+    --pneuma-purple: light-dark(#6f4b8b, #b493cc);
+    --pneuma-link: light-dark(#1f5f99, #78bff0);
+    --pneuma-accent-soft: color-mix(in srgb, var(--pneuma-accent) 16%, transparent);
+  }
 }
 
 .pneuma-crewtools .payout-form {
@@ -69,7 +61,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   background: transparent;
   border-radius: 4px;
   padding: 0.25rem;
@@ -81,7 +73,7 @@
   gap: 0.3rem;
   border-radius: 3px;
   padding: 0.15rem 0.45rem;
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.85rem;
 }
 
@@ -101,7 +93,7 @@
 }
 
 .pneuma-crewtools .wizard-steps > i {
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.7rem;
   opacity: 0.75;
 }
@@ -131,7 +123,7 @@
   min-width: 0;
   box-sizing: border-box;
   margin: 0;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-left: 3px solid var(--pneuma-purple);
   border-radius: 4px;
   padding: 0.3rem 0.45rem 0.45rem;
@@ -149,7 +141,7 @@
   min-height: 0;
   flex-direction: column;
   margin: 0;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-left: 3px solid var(--pneuma-purple);
   border-radius: 4px;
   padding: 0.3rem 0.45rem 0.45rem;
@@ -165,7 +157,7 @@
 
 .pneuma-crewtools .participant-instructions {
   margin: 0 0 0.35rem;
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.78rem;
 }
 
@@ -212,14 +204,14 @@
 }
 
 .pneuma-crewtools .participant {
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 4px;
   padding: 0.2rem 0.35rem;
   background: var(--pneuma-row);
 }
 
 .pneuma-crewtools .participant:has([data-user-toggle]:checked) {
-  border-left: 1px solid var(--color-border-light-primary, #777);
+  border-left: 1px solid var(--color-border, #777);
   background: var(--pneuma-row);
 }
 
@@ -273,7 +265,7 @@
 .pneuma-crewtools .primary-payouts,
 .pneuma-crewtools .additional-payouts {
   margin: 0;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 4px;
   padding: 0.3rem 0.45rem 0.45rem;
   background: transparent;
@@ -332,7 +324,7 @@
 
 .pneuma-crewtools .item-drop-zone {
   margin-top: 0.35rem;
-  border: 1px dashed var(--color-border-light-primary, #777);
+  border: 1px dashed var(--color-border, #777);
   border-radius: 3px;
   background: color-mix(in srgb, currentColor 8%, transparent);
   color: inherit;
@@ -387,7 +379,7 @@
   grid-template-columns: 2rem minmax(7rem, auto) 3.5rem minmax(8rem, 1fr) 1.8rem;
   align-items: center;
   gap: 0.3rem;
-  border-top: 1px solid var(--color-border-light-primary, #777);
+  border-top: 1px solid var(--color-border, #777);
   padding-top: 0.25rem;
 }
 
@@ -412,7 +404,7 @@
 }
 
 .pneuma-crewtools .dropped-item-identity small {
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   text-transform: capitalize;
 }
 
@@ -445,7 +437,7 @@
 
 .pneuma-crewtools .fieldset-hint {
   margin: 0 0 0.4rem;
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.72rem;
 }
 
@@ -535,7 +527,7 @@
   display: flex;
   min-height: 0;
   flex-direction: column;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-left: 3px solid var(--pneuma-purple);
   border-radius: 4px;
   padding: 0.3rem 0 0;
@@ -547,7 +539,7 @@
 .pneuma-crewtools .individual-rewards > p {
   margin: 0;
   padding: 0 0.55rem;
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.75rem;
 }
 
@@ -562,7 +554,7 @@
 }
 
 .pneuma-crewtools .individual-row {
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 3px;
   padding: 0.25rem 0.35rem;
   background: var(--pneuma-row);
@@ -628,7 +620,7 @@
 .pneuma-crewtools [data-entry-amount]:disabled {
   border-color: rgba(90, 90, 90, 0.55);
   background: rgba(90, 90, 90, 0.35);
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   cursor: not-allowed;
   opacity: 0.7;
 }
@@ -684,7 +676,7 @@
 }
 
 .pneuma-crewtools .presence {
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.8rem;
 }
 
@@ -701,7 +693,7 @@
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: 0.2rem 0.5rem;
   margin: 0.3rem 0 0 9.5rem;
-  border-top: 1px dotted var(--color-border-light-primary, #777);
+  border-top: 1px dotted var(--color-border, #777);
   padding-top: 0.3rem;
 }
 
@@ -722,7 +714,7 @@
   border: 1px solid currentColor;
   border-radius: 999px;
   padding: 0.05rem 0.35rem;
-  color: var(--color-text-dark-secondary, #666);
+  color: var(--color-text-secondary, #666);
   font-size: 0.7rem;
   line-height: 1.2;
 }
@@ -739,12 +731,12 @@
 }
 
 .pneuma-crewtools .payout-footer {
-  border-top: 1px solid var(--color-border-light-primary, #777);
+  border-top: 1px solid var(--color-border, #777);
   padding-top: 0.4rem;
 }
 
 .pneuma-crewtools .next-step {
-  color: var(--color-text-dark-secondary, #666);
+  color: var(--color-text-secondary, #666);
   font-size: 0.8rem;
 }
 
@@ -755,7 +747,7 @@
     minmax(12rem, 1fr);
   gap: 0.4rem;
   padding: 0.3rem;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 4px;
   background: rgba(0, 0, 0, 0.08);
 }
@@ -777,7 +769,7 @@
 }
 
 .pneuma-crewtools .preview-label {
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -813,7 +805,7 @@
   display: flex;
   min-height: 0;
   flex-direction: column;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 4px;
   padding: 0;
   overflow: hidden;
@@ -827,7 +819,7 @@
 }
 
 .pneuma-crewtools .preview-section h3 {
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
   padding-top: 0.35rem;
   padding-bottom: 0.3rem;
   background: rgba(0, 0, 0, 0.1);
@@ -848,7 +840,7 @@
 
 .pneuma-crewtools .preview-section p {
   padding-top: 0.3rem;
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.75rem;
 }
 
@@ -893,7 +885,7 @@
 }
 
 .pneuma-crewtools .preview-item-description {
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   overflow: hidden;
   font-size: 0.75rem;
   font-style: italic;
@@ -916,7 +908,7 @@
 
 .pneuma-crewtools .preview-recipient {
   flex: 0 0 auto;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 3px;
   background: var(--pneuma-row);
   overflow: hidden;
@@ -973,7 +965,7 @@
 }
 
 .pneuma-crewtools .preview-list--empty {
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-style: italic;
   font-size: 0.8rem;
 }
@@ -1003,7 +995,7 @@
   gap: 0.6rem;
 }
 
-.discord-links-form > p {
+.discord-links-form .pneuma-window-body > p {
   margin: 0;
 }
 
@@ -1013,21 +1005,23 @@
   gap: 0.35rem;
 }
 
-.discord-links-list label {
+.discord-links-list .discord-player-fields {
   display: grid;
-  grid-template-columns: minmax(8rem, 0.7fr) 8.5rem minmax(12rem, 1.3fr);
-  align-items: center;
-  gap: 0.5rem;
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr);
+}
+
+.discord-links-list .discord-player-fields > * {
+  min-width: 0;
 }
 
 .discord-links-list .discord-crew-link {
   margin-bottom: 0.25rem;
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
   padding-bottom: 0.45rem;
 }
 
 .discord-crew-link > span {
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.75rem;
   font-style: italic;
 }
@@ -1038,7 +1032,7 @@
   gap: 0.65rem;
 }
 
-.payout-container-form > p {
+.payout-container-form .pneuma-window-body > p {
   margin: 0;
 }
 
@@ -1070,7 +1064,7 @@
   position: sticky;
   z-index: 2;
   top: 0;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-left: 3px solid var(--pneuma-accent);
   border-radius: 4px;
   background: var(--color-bg-option, rgba(0, 0, 0, 0.12));
@@ -1097,7 +1091,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.35rem;
-  border-top: 1px solid var(--color-border-light-primary, #777);
+  border-top: 1px solid var(--color-border, #777);
   padding: 0.35rem 0.55rem;
   background: var(--pneuma-panel);
 }
@@ -1114,7 +1108,7 @@
 
 .pneuma-crewtools .inbox-gm-actions small {
   margin-top: 0.1rem;
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-weight: 400;
 }
 
@@ -1133,7 +1127,7 @@
 
 .pneuma-crewtools .inbox-card {
   flex: 0 0 auto;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-left: 3px solid var(--pneuma-green);
   border-radius: 4px;
   background: transparent;
@@ -1178,7 +1172,7 @@
 
 .pneuma-crewtools .inbox-card-title small,
 .pneuma-crewtools .inbox-card-actor small {
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-size: 0.72rem;
 }
 
@@ -1236,7 +1230,7 @@
 
 .pneuma-crewtools .inbox-award-content small {
   margin-top: 0.05rem;
-  color: var(--color-text-dark-secondary, #777);
+  color: var(--color-text-secondary, #777);
   font-style: italic;
 }
 
@@ -1244,7 +1238,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.35rem;
-  border-top: 1px solid var(--color-border-light-primary, #777);
+  border-top: 1px solid var(--color-border, #777);
   padding: 0.35rem 0.55rem;
   background: var(--pneuma-panel);
 }
@@ -1265,152 +1259,6 @@
   color: #278b42;
 }
 
-/* Cyberpunk RED dark mode overrides. Light mode intentionally remains above. */
-html[data-cpr-theme="darkmode"] .pneuma-crewtools {
-  --pneuma-accent: #e06a72;
-  --pneuma-blue: #6eb4e3;
-  --pneuma-green: #73c283;
-  --pneuma-purple: #b493cc;
-  --pneuma-link: #78bff0;
-  --pneuma-accent-soft: rgba(224, 106, 114, 0.16);
-  --pneuma-panel: rgba(255, 255, 255, 0.055);
-  --pneuma-panel-strong: rgba(255, 255, 255, 0.1);
-  --color-border-light-primary: #657178;
-  --color-text-dark-secondary: #b8c2c7;
-  --color-level-error: #ff7474;
-  --color-level-warning: #e3aa53;
-  --color-bg-option: #30383d;
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .wizard-step--active {
-  background: rgba(180, 147, 204, 0.18);
-}
-
-html[data-cpr-theme="darkmode"]
-  .pneuma-crewtools
-  [data-step-panel="participants"]
-  .payout-heading,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .participant-selection,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .individual-rewards {
-  background: rgba(180, 147, 204, 0.1);
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .communal-payouts,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools [data-preview-communal] li {
-  background: rgba(110, 180, 227, 0.1);
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .group-payouts,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools [data-preview-group] li {
-  background: rgba(115, 194, 131, 0.1);
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .preview-heading,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .preview-section h3 {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-html[data-cpr-theme="darkmode"]
-  .pneuma-crewtools
-  .preview-recipient
-  .preview-item--primary {
-  background: rgba(115, 194, 131, 0.13);
-}
-
-html[data-cpr-theme="darkmode"]
-  .pneuma-crewtools
-  .preview-recipient
-  .preview-item--individual {
-  background: rgba(180, 147, 204, 0.14);
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools [data-entry-amount]:disabled {
-  border-color: #69737a;
-  background: #343b40;
-  color: #aeb7bc;
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .payout-validation-summary {
-  background: rgba(255, 116, 116, 0.12);
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .item-drop-zone {
-  border-color: #69737a;
-  background: rgba(0, 0, 0, 0.18);
-  color: #929da3;
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .item-drop-heading,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .item-drop-heading > i,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .item-drop-heading > span,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .item-drop-heading > small {
-  color: #929da3 !important;
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .item-drop-zone:hover,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .item-drop-zone:focus-within {
-  border-color: #82929b;
-  background: rgba(255, 255, 255, 0.045);
-}
-
-html[data-cpr-theme="darkmode"]
-  .pneuma-crewtools
-  .item-drop-zone:hover
-  .item-drop-heading,
-html[data-cpr-theme="darkmode"]
-  .pneuma-crewtools
-  .item-drop-zone:hover
-  .item-drop-heading
-  > *,
-html[data-cpr-theme="darkmode"]
-  .pneuma-crewtools
-  .item-drop-zone:focus-within
-  .item-drop-heading,
-html[data-cpr-theme="darkmode"]
-  .pneuma-crewtools
-  .item-drop-zone:focus-within
-  .item-drop-heading
-  > * {
-  color: #b5bec3 !important;
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .payout-container-warning {
-  background: rgba(227, 170, 83, 0.12);
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .inbox-gm-panel {
-  background: #30383d;
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .presence--active,
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .inbox-status--done {
-  color: var(--pneuma-green);
-}
-
-html[data-cpr-theme="darkmode"] .pneuma-crewtools-humanity-prompt--resolved {
-  border-left-color: #73c283;
-}
-
-html[data-cpr-theme="darkmode"] .discord-summary-dialog textarea {
-  background: var(--cpr-background-foundry-input, #454b50);
-  color: var(--cpr-text-foundry-input, #eaeaea);
-}
-
-html[data-cpr-theme="darkmode"] .discord-links-list .discord-crew-link {
-  border-bottom-color: #657178;
-}
-
-html[data-cpr-theme="darkmode"] .discord-crew-link > span {
-  color: #b8c2c7;
-}
-
-html[data-cpr-theme="darkmode"]
-  .payout-container-form
-  .payout-container-warning {
-  border-left-color: #e3aa53;
-  background: rgba(227, 170, 83, 0.12);
-}
-
 /* Glass display with a dark housing, docked in the Foundry logo's slot. */
 /* Match Combat Tools #pneuma-eye-hud's frame, background and typography. */
 #pneuma-crewtools-calendar {
@@ -1423,25 +1271,12 @@ html[data-cpr-theme="darkmode"]
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: 124px;
+  width: var(--pneuma-crew-hud-width, 108px);
   max-width: 100%;
-  min-height: 70px;
-  padding: 6px 4px;
+  min-height: 66px;
+  padding: 4px;
   box-sizing: border-box;
-  /* Pneuma Hub chat-card header finish, also available with Crew Tools alone. */
-  border: 1px solid #548792;
-  border-left: 3px solid #55dce7;
   border-radius: 0;
-  background:
-    linear-gradient(115deg, #55dce71c, transparent 52%),
-    repeating-linear-gradient(0deg, transparent 0 5px, #80dce704 5px 6px),
-    linear-gradient(125deg, transparent 65%, #55dce70b 65% 79%, transparent 79%),
-    #101c23;
-  box-shadow:
-    inset 0 1px #55dce755,
-    inset 0 0 0 1px #080f14,
-    0 2px 4px #0005;
-  color: var(--pneuma-calendar-font-color, #b8efeb);
   font: 12px/1.45 "Roboto Condensed", "Arial Narrow", sans-serif;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -1451,7 +1286,284 @@ html[data-cpr-theme="darkmode"]
   pointer-events: none;
   user-select: none;
 }
-#pneuma-crewtools-calendar > span {
+
+:is(#pneuma-crewtools-calendar, #pneuma-crewtools-calendar-week) {
+  border: 1px solid var(--pneuma-calendar-frame-border, #548792);
+  border-left: 3px solid var(--pneuma-calendar-accent, #55dce7);
+  background: var(--pneuma-calendar-frame-background,
+    linear-gradient(115deg, #55dce71c, transparent 52%),
+    repeating-linear-gradient(0deg, transparent 0 5px, #80dce704 5px 6px),
+    linear-gradient(125deg, transparent 65%, #55dce70b 65% 79%, transparent 79%),
+    #101c23);
+  box-shadow: var(--pneuma-calendar-frame-shadow,
+    inset 0 1px #55dce755,
+    inset 0 0 0 1px #080f14,
+    0 2px 4px #0005);
+  color: var(--pneuma-calendar-font-color, #b8efeb);
+}
+
+body:not([data-pneuma-weather-open]) #pneuma-crewtools-calendar-week {
+  display: none;
+}
+/* Let Foundry size the frame before revealing the populated calendar. */
+body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
+  visibility: hidden;
+  pointer-events: none;
+}
+#pneuma-crewtools-calendar-week {
+  position: fixed;
+  left: var(--pneuma-hud-popup-left, 8px) !important;
+  top: var(--pneuma-hud-popup-top, 8px) !important;
+  max-width: var(--pneuma-hud-popup-width, calc(100vw - 1rem));
+  max-height: var(--pneuma-hud-popup-height, calc(100dvh - 1rem));
+  background: var(--pneuma-weather-popup-background, linear-gradient(135deg, rgba(5, 22, 28, .80), rgba(5, 12, 21, .72)));
+  box-sizing: border-box;
+  padding: var(--pneuma-calendar-frame-padding, 0.38rem);
+  border-radius: var(--pneuma-calendar-card-radius, 5px);
+  overflow: hidden;
+  pointer-events: auto;
+}
+/* Keep the native application frame and use the calendar toolbar. */
+#pneuma-crewtools-calendar-week > .window-header {
+  display: none;
+}
+#pneuma-crewtools-calendar-week > .window-content {
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+  color: inherit;
+  background: transparent;
+}
+.pneuma-week {
+  display: grid;
+  gap: var(--pneuma-calendar-section-gap, 0.3rem);
+  font-family: var(--pneuma-calendar-font-family, "Roboto Condensed", "Arial Narrow", sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+.pneuma-week-header,
+.pneuma-week-actions,
+.pneuma-week-day-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.pneuma-week-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-inline-start: 0.2rem;
+  background: var(--pneuma-calendar-header-background, transparent);
+}
+.pneuma-week-current-date {
+  font-weight: 700;
+}
+/* The forecast has a fixed Pneuma Hub skin, including its toolbar. */
+#pneuma-crewtools-calendar-week .pneuma-week-actions button {
+  width: auto;
+  min-height: 1.45rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: #b5f5f7 !important;
+  background: #16313d !important;
+  border: 1px solid #548792 !important;
+  border-radius: 3px;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+#pneuma-crewtools-calendar-week .pneuma-week-actions .pneuma-week-close {
+  min-width: 1.45rem;
+  padding-inline: 0.25rem;
+}
+#pneuma-crewtools-calendar-week .pneuma-week-actions button:enabled:is(:hover, :focus-visible, :active) {
+  background: #234653 !important;
+  border-color: #55dce7 !important;
+  box-shadow: 0 0 6px #55dce7 !important;
+}
+#pneuma-crewtools-calendar-week .pneuma-week-actions button:focus-visible {
+  outline: 1px solid #55dce7 !important;
+  outline-offset: 1px;
+}
+.pneuma-week-days {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pneuma-calendar-card-min-width, 7.2rem)), 1fr));
+  gap: var(--pneuma-calendar-card-gap, 0.28rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pneuma-week-day {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  margin: 0;
+  min-width: 0;
+  padding: var(--pneuma-calendar-card-padding, 0.25rem);
+  border: 1px solid var(--pneuma-calendar-card-border, #54879280);
+  border-radius: var(--pneuma-calendar-card-radius, 5px);
+  background: var(--pneuma-calendar-card-background, #0c171d44);
+}
+.pneuma-week-day[aria-current="date"] {
+  border-color: var(--pneuma-calendar-accent, #55dce7);
+  background: var(--pneuma-calendar-today-background, linear-gradient(155deg, #25505b88, #14272e55 70%));
+  box-shadow: inset 0 2px var(--pneuma-calendar-accent, #55dce7);
+}
+.pneuma-week-day-heading {
+  font-size: 0.78rem;
+  white-space: nowrap;
+  flex-wrap: wrap;
+  gap: 0.12rem 0.22rem;
+  padding-inline: 0.1rem;
+}
+.pneuma-week-date-label {
+  color: var(--pneuma-calendar-muted-color, #b4cbd0);
+  font-size: 0.7rem;
+}
+.pneuma-week-relative {
+  margin-inline-start: auto;
+  color: var(--pneuma-calendar-muted-color, #b4cbd0);
+  font-size: 0.56rem;
+}
+.pneuma-week-day[aria-current="date"] .pneuma-week-relative {
+  color: var(--pneuma-calendar-today-label-color, #73eff5);
+  font-weight: 700;
+}
+.pneuma-week-holiday {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  overflow-wrap: anywhere;
+  color: var(--pneuma-calendar-holiday-color, #ffcf83);
+  font-size: 0.75rem;
+}
+.pneuma-week-day-divider {
+  width: 100%;
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid var(--pneuma-calendar-weather-divider, #54879266);
+}
+.pneuma-week-weather {
+  display: grid;
+  gap: var(--pneuma-calendar-period-gap, 0.22rem);
+}
+.pneuma-week-weather-period {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 0.22rem;
+  align-items: center;
+  padding-inline: 0.1rem;
+}
+.pneuma-week-weather-label {
+  grid-area: 1 / 2;
+  color: var(--pneuma-calendar-muted-color, #b4cbd0);
+  font-size: var(--pneuma-calendar-weather-label-size, 0.65rem);
+}
+.pneuma-week-weather-icon {
+  grid-area: 1 / 1;
+  justify-self: start;
+  font-size: var(--pneuma-calendar-weather-icon-size, 1.95rem);
+}
+.pneuma-week-weather-art {
+  display: block;
+  width: var(--pneuma-calendar-weather-icon-size, 1.95rem);
+  height: var(--pneuma-calendar-weather-icon-size, 1.95rem);
+  object-fit: contain;
+  border: 0;
+  background: none;
+}
+.pneuma-week-weather-temperature {
+  grid-area: 1 / 3;
+  justify-self: end;
+  align-self: center;
+  font-size: var(--pneuma-calendar-weather-temperature-size, 1.05rem);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pneuma-week-weather-condition {
+  grid-area: 2 / 1 / 3 / 4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+[data-weather-period="day"] .pneuma-week-weather-icon {
+  color: var(--pneuma-calendar-day-icon-color, #ffcf83);
+}
+[data-weather-period="night"] .pneuma-week-weather-icon {
+  color: var(--pneuma-calendar-night-icon-color, #9bbcf2);
+}
+.pneuma-week-weather-period[data-weather-special] :is(.pneuma-week-weather-icon, .pneuma-week-weather-condition) {
+  color: var(--pneuma-calendar-special-color, #ffcf83);
+}
+.pneuma-week-weather-period[data-weather-pending] :is(.pneuma-week-weather-icon, .pneuma-week-weather-temperature) {
+  color: var(--pneuma-calendar-muted-color, #b4cbd0);
+}
+.pneuma-week-note {
+  margin: 0;
+  color: var(--pneuma-calendar-muted-color, #b4cbd0);
+  font-size: 0.8rem;
+}
+.pneuma-weather-editor {
+  display: grid;
+  gap: 0.65rem;
+}
+.pneuma-weather-editor fieldset {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.pneuma-weather-editor-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pneuma-weather-editor-row select,
+.pneuma-weather-editor-temperature input {
+  min-width: 0;
+  width: 100%;
+}
+.pneuma-weather-editor-temperature {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.pneuma-calendar-holiday-rows {
+  display: grid;
+  gap: 0.5rem;
+  container-type: inline-size;
+}
+.pneuma-calendar-holiday-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(6rem, 1fr) minmax(8rem, 2fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pneuma-holiday-icon-picker {
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem;
+}
+.pneuma-holiday-icon-picker input { grid-column: 2; }
+.pneuma-calendar-holiday-row input {
+  min-width: 0;
+}
+@container (max-width: 30rem) {
+  .pneuma-calendar-holiday-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .pneuma-calendar-holiday-row input[name="text"] {
+    grid-column: 1 / 3;
+  }
+  .pneuma-calendar-holiday-row [data-holiday-remove] {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}
+#pneuma-crewtools-calendar > .pneuma-calendar-date {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -1459,7 +1571,7 @@ html[data-cpr-theme="darkmode"]
   gap: 1px;
   margin: 0;
   padding: 0;
-  line-height: 1;
+  line-height: 1.05;
 }
 #pneuma-crewtools-calendar .pneuma-calendar-date[role="button"] {
   pointer-events: auto;
@@ -1470,20 +1582,42 @@ html[data-cpr-theme="darkmode"]
   outline-offset: 2px;
 }
 #pneuma-crewtools-calendar .pneuma-calendar-month-day {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
 }
 #pneuma-crewtools-calendar .pneuma-calendar-weekday,
 #pneuma-crewtools-calendar .pneuma-calendar-year {
   font-size: 12px;
 }
-#pneuma-crewtools-calendar.pneuma-calendar--logo-slot {
+#pneuma-crewtools-calendar .pneuma-calendar-year {
+  margin-block-start: 2px;
+}
+#pneuma-crewtools-calendar:is(.pneuma-calendar--logo-slot, .pneuma-calendar--docked) {
   position: relative;
   top: auto;
   left: auto;
   flex: 0 0 auto;
   align-self: flex-start;
+}
+#pneuma-crewtools-calendar.pneuma-calendar--logo-slot {
   margin: 0 10px 10px 0;
+}
+/* Reserve room in Foundry's scaled UI so both native columns reflow with the HUD. */
+#ui-left:has(#pneuma-crewtools-calendar.pneuma-calendar--docked) {
+  --pneuma-crew-hud-width: 108px;
+  --pneuma-crew-hud-inset: 16px;
+}
+#ui-left #ui-left-column-1:has(> .pneuma-calendar--docked) {
+  min-width: calc(var(--pneuma-crew-hud-width) - var(--pneuma-crew-hud-inset));
+}
+/* Offset the HUD by Foundry's padding while keeping native widgets inset. */
+#ui-left #pneuma-crewtools-calendar.pneuma-calendar--docked {
+  margin-top: calc(-1 * var(--pneuma-crew-hud-inset));
+  margin-left: calc(-1 * var(--pneuma-crew-hud-inset));
+  max-width: calc(100% + var(--pneuma-crew-hud-inset));
+}
+body:has(#pneuma-crewtools-calendar.pneuma-calendar--docked) #logo {
+  display: none;
 }
 .pneuma-calendar-form .form-group {
   margin: 8px 0;
@@ -1493,7 +1627,7 @@ html[data-cpr-theme="darkmode"]
 .pneuma-crewtools .hub-status {
   flex: 0 0 auto;
   margin: 0;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-left: 3px solid var(--pneuma-purple);
   border-radius: 4px;
 }
@@ -1580,7 +1714,7 @@ html[data-cpr-theme="darkmode"]
 .pneuma-crewtools .hub-payout-heading {
   margin: 0;
   padding: 0.3rem 0.45rem;
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
   font-size: 1rem;
 }
 .pneuma-crewtools .pneuma-downtime .form-group {
@@ -1601,7 +1735,7 @@ html[data-cpr-theme="darkmode"]
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0;
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
 }
 .pneuma-crewtools .downtime-projects li > span {
   flex: 1;
@@ -1658,8 +1792,8 @@ html[data-cpr-theme="darkmode"]
 #pneuma-crewtools-calendar .pneuma-crew-hud {
   display: grid;
   grid-template-columns: 1fr;
-  flex: 0 0 26px;
-  width: 26px;
+  flex: 0 0 24px;
+  width: 24px;
 }
 #pneuma-crewtools-calendar .pneuma-crew-hud button {
   position: relative;
@@ -1667,7 +1801,7 @@ html[data-cpr-theme="darkmode"]
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 42px;
+  height: var(--control-size, 32px);
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -1676,7 +1810,7 @@ html[data-cpr-theme="darkmode"]
   background: transparent;
   color: var(--pneuma-hud-icon-color, #86aaa8);
   box-shadow: none;
-  font-size: 20px;
+  font-size: var(--font-size-16, 16px);
   line-height: 1;
   cursor: pointer;
   pointer-events: auto;
@@ -1685,76 +1819,23 @@ html[data-cpr-theme="darkmode"]
   margin: 0;
 }
 #pneuma-crewtools-calendar .pneuma-crew-hud:has([data-hud-action="maps"]) button {
-  height: 26px;
+  height: 24px;
 }
-/* Keep the original scene entries and Foundry's listeners on the navigation element. */
-body:has(#pneuma-crewtools-calendar):not(:has(#pneuma-crewtools-calendar [data-hud-action="maps"])) #navigation {
-  position: fixed;
-  left: var(--pneuma-native-map-left);
-  margin-left: 0;
-  max-width: calc(100vw - var(--pneuma-native-map-left) - 8px);
+/* Anchor the native menu without changing its contents or theme. */
+body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #ui-left-column-2 {
+  position: relative;
 }
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #navigation #scene-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 8px;
-  align-content: flex-start;
-  max-height: calc(100vh - var(--pneuma-map-top) - 8px);
-  overflow-y: auto;
-  padding: 3px 5px 12px;
+body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #scene-navigation {
+  position: absolute;
+  inset: auto;
+  left: var(--pneuma-map-popup-left, 0px);
+  top: var(--pneuma-map-popup-top, 0px);
+  /* The native inactive list wraps into columns according to its available height. */
+  height: var(--pneuma-map-popup-height);
+  max-height: none;
 }
-body:has(#pneuma-crewtools-calendar [data-layout="vertical"]) #navigation #scene-list {
-  flex-flow: column nowrap;
-}
-/* Keep Foundry's context menu inside its scene for native actions, but position it
-   against the viewport so the scrollable scene list cannot clip it. */
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #navigation .scene #context-menu {
-  position: fixed;
-  inset: var(--pneuma-menu-edge) auto auto clamp(4px, var(--pneuma-menu-left), 100vw - min(15rem, 100vw - 8px) - 4px);
-  box-sizing: border-box;
-  width: min(15rem, 100vw - 8px);
-  min-width: 0;
-  max-height: calc(100vh - var(--pneuma-menu-edge) - 4px);
-  overflow-y: auto;
-}
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #navigation .scene[data-pneuma-menu-up] #context-menu {
-  top: auto;
-  bottom: calc(100vh - var(--pneuma-menu-above));
-  max-height: calc(var(--pneuma-menu-above) - 4px);
-}
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #navigation #scene-list .scene {
-  flex: 0 0 auto;
-  margin: 0;
-  overflow: visible;
-  border: 1px solid #354d55;
-  border-radius: 0;
-  background: #10191e;
-  color: #b5c7ca;
-  box-shadow: none;
-  text-shadow: none;
-  font-family: "Roboto Condensed", "Arial Narrow", sans-serif;
-}
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #navigation #scene-list .scene:is(.view, :hover, :focus-within) {
-  border-color: #60838a;
-  background-color: #18282e;
-}
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #navigation #scene-list .scene.active {
-  color: #ffc36a;
-  border-left: 3px solid currentColor;
-}
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #navigation #scene-list .scene.active .scene-name {
-  color: inherit;
-}
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #navigation {
-  position: fixed;
-  inset: var(--pneuma-map-top) auto auto var(--pneuma-map-left);
-  width: max-content;
-  max-width: calc(100vw - var(--pneuma-map-left) - 8px);
-  margin: 0;
-  z-index: 80;
-}
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #nav-toggle,
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="false"]) #navigation {
+body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #scene-navigation-expand,
+body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="false"]) #scene-navigation {
   display: none;
 }
 #pneuma-crewtools-calendar .pneuma-crew-hud:has([data-hud-action="hub"].has-attention) button {
@@ -1768,24 +1849,6 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
 #pneuma-crewtools-calendar .pneuma-crew-hud button:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 1px;
-}
-
-/* A restrained shaded group inside Foundry's native module settings. */
-.pneuma-discord-settings {
-  min-width: 0;
-  margin: 12px 0;
-  padding: 8px 12px 4px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  border-radius: 5px;
-  background: rgba(128, 128, 128, 0.12);
-}
-.pneuma-discord-settings > legend {
-  padding: 0 6px;
-  font-weight: 600;
-  font-size: inherit;
-}
-.pneuma-discord-settings > .form-group {
-  margin: 6px 0 10px;
 }
 
 /* Healing uses the same compact fieldset and native buttons as other activities. */
@@ -1852,7 +1915,7 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
   align-items: center;
   gap: 0.5rem;
   padding: 0.4rem;
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
 }
 .pneuma-crewtools .actor-exclusions-list small {
   display: block;
@@ -2025,12 +2088,6 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
 .pneuma-crewtools .medical-failure {
   color: #c22c2c;
 }
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .medical-success {
-  color: #80d88a;
-}
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .medical-failure {
-  color: #ff8585;
-}
 .pneuma-crewtools .medical-task-details strong {
   overflow-wrap: anywhere;
 }
@@ -2113,80 +2170,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .medical-failure {
 .pneuma-crewtools .downtime-hustle-row {
   flex-wrap: wrap;
 }
-#pneuma-crewtools-downtime .window-resizable {
-  cursor: ns-resize;
-}
-
-/* Native settings rows grouped without changing their controls or themes. */
-.pneuma-settings-groups {
-  min-width: 0;
-}
-.pneuma-settings-group {
-  min-width: 0;
-  margin: 12px 0;
-  padding: 8px 12px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  border-radius: 4px;
-}
-.pneuma-settings-group > legend {
-  padding: 0 6px;
-  font-weight: 600;
-  font-size: inherit;
-}
-.pneuma-settings-group > .form-group {
-  margin: 6px 0 10px;
-}
-
 /* Native settings allocate too much width to simple controls. Let labels use it. */
-.pneuma-settings-groups .form-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 0.6rem;
-  row-gap: 0.2rem;
-}
-.pneuma-settings-groups .form-group > label {
-  flex: 1 1 0 !important;
-  width: auto;
-  min-width: 0;
-  max-width: none;
-}
-.pneuma-settings-groups .form-group > .form-fields {
-  flex: 0 1 auto !important;
-  width: auto;
-  max-width: 100%;
-  gap: 0.4rem;
-}
-.pneuma-settings-groups .form-group input[type="color"] {
-  flex: 0 0 3.5rem !important;
-  width: 3.5rem !important;
-  min-width: 0;
-  max-width: 3.5rem;
-  height: 1.8rem;
-  padding: 2px;
-}
-.pneuma-settings-groups .form-group input[type="range"] {
-  flex: 0 1 9rem !important;
-  width: 9rem;
-  min-width: 4rem;
-  max-width: 9rem;
-}
-.pneuma-settings-groups .form-group .range-value {
-  flex: 0 0 2.8rem !important;
-  width: 2.8rem;
-  min-width: 0;
-}
-.pneuma-settings-groups .form-group button,
-.pneuma-settings-groups .form-group select {
-  flex: 0 1 auto;
-  width: auto;
-  max-width: 100%;
-}
-.pneuma-settings-groups .form-group > .notes,
-.pneuma-settings-groups .form-group > .hint {
-  flex: 0 0 100%;
-  margin: 0.1rem 0 0.3rem;
-}
 
 /* Keep primary fields aligned, with optional downtime directly beneath. */
 .pneuma-crewtools .absent-downtime-control {
@@ -2291,15 +2275,6 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .medical-failure {
 }
 .crewtools-roll-card {
   overflow-wrap: anywhere;
-}
-
-html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.success,
-.theme-dark .crewtools-roll-outcome.success {
-  color: #80d88a;
-}
-html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
-.theme-dark .crewtools-roll-outcome.failure {
-  color: #ff8585;
 }
 
 /* Patient therapy is configured in place, with only the relevant extra field. */
@@ -2533,7 +2508,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
 }
 .pneuma-crewtools .hq-improvement {
   padding: 6px 0;
-  border-bottom: 1px solid var(--color-border-light-primary, #aaa);
+  border-bottom: 1px solid var(--color-border, #aaa);
 }
 .pneuma-crewtools .hq-improvement p {
   margin: 4px 0;
@@ -2629,7 +2604,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   min-width: 0;
   margin: 0;
   padding: 0.65rem 0.75rem;
-  border: 1px solid var(--color-border-light-primary, #888);
+  border: 1px solid var(--color-border, #888);
   border-radius: 4px;
 }
 .pneuma-crewtools .hq-section > legend {
@@ -2641,13 +2616,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   gap: 0.75rem;
   margin: 0;
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border-light-primary, #888);
-}
-.pneuma-crewtools .hq-header > label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
+  border-bottom: 1px solid var(--color-border, #888);
 }
 .pneuma-crewtools .hq-header select {
   flex: 1;
@@ -2678,7 +2647,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   margin: 0.4rem 0;
   align-items: center;
 }
-.pneuma-crewtools .hq-management .form-group > label {
+.pneuma-crewtools .hq-management .form-group:not(.hq-header-selector) > label {
   flex: 0 0 115px;
   font-weight: normal;
 }
@@ -2733,7 +2702,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
 }
 .pneuma-crewtools .hq-rent-bill {
   padding: 0.45rem 0;
-  border-top: 1px solid var(--color-border-light-primary, #888);
+  border-top: 1px solid var(--color-border, #888);
 }
 .pneuma-crewtools .hq-management .hq-editor > summary {
   padding: 0;
@@ -2816,7 +2785,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   justify-content: flex-end;
   margin-top: 0.85rem;
   padding-top: 0.65rem;
-  border-top: 1px solid var(--color-border-light-primary, #888);
+  border-top: 1px solid var(--color-border, #888);
 }
 .pneuma-crewtools .hq-property-actions button {
   flex: 0 0 auto;
@@ -2849,7 +2818,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  border-left: 1px solid var(--color-border-light-primary, #888);
+  border-left: 1px solid var(--color-border, #888);
   padding-left: 0.8rem;
   min-width: 0;
 }
@@ -2923,24 +2892,16 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
 .pneuma-crewtools .rent-form > .form-group {
   margin: 0;
 }
-.pneuma-crewtools .rent-hq-choice-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 5rem;
-  align-items: center;
-  gap: 0.5rem;
-}
-.pneuma-crewtools .rent-hq-choice-row > select {
-  width: 100%;
-  min-width: 0;
-}
 /* Align residence and lifestyle selectors, reserving the same modifier column. */
-.pneuma-crewtools .rent-form .rent-choice-row {
+.pneuma-crewtools .rent-form :is(.rent-choice-row, .rent-hq-choice-row) > .form-fields {
   display: grid;
-  grid-template-columns: 6rem minmax(0, 1fr) 5rem;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) 5rem;
   gap: 0.5rem;
   align-items: center;
 }
-.pneuma-crewtools .rent-choice-row > select {
+.pneuma-crewtools .rent-form :is(.rent-choice-row, .rent-hq-choice-row) .form-fields > select {
   width: 100%;
   min-width: 0;
 }
@@ -2948,6 +2909,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 0.5rem;
 }
@@ -2974,7 +2936,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   gap: 0.5rem;
   padding-top: 0.5rem;
   margin-top: 0.5rem;
-  border-top: 1px solid var(--color-border-light-primary, #888);
+  border-top: 1px solid var(--color-border, #888);
 }
 .crewtools-card-actions button {
   flex: 1;
@@ -2982,11 +2944,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   font-weight: 600;
 }
 
-/* Keep this small form content-sized, independent of inbox and system form flex rules. */
-#pneuma-crewtools-calendar-form .window-content {
-  display: block;
-}
-.pneuma-crewtools form.pneuma-calendar-form {
+.pneuma-crewtools .pneuma-calendar-form {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
@@ -2995,7 +2953,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   gap: 0.65rem;
   padding: 0.5rem;
 }
-.pneuma-crewtools form.pneuma-calendar-form > * {
+.pneuma-crewtools .pneuma-calendar-form > * {
   flex: 0 0 auto;
   height: auto;
   min-height: 0;
@@ -3119,17 +3077,6 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   font-size: 12px;
   opacity: 0.8;
 }
-.crew-hq-ip-dialog .dialog-buttons {
-  gap: 8px;
-}
-.crew-hq-ip-dialog .dialog-buttons button {
-  min-height: 34px;
-}
-.crew-hq-ip-dialog .dialog-buttons button[data-button="apply"] {
-  background: rgba(111, 75, 139, 0.16);
-  border-color: #6f4b8b;
-  font-weight: 600;
-}
 
 .pneuma-crewtools .payout-time-section {
   display: flex;
@@ -3178,7 +3125,7 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   flex-direction: column;
   gap: 0.4rem;
   padding: 0.5rem;
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-radius: 4px;
 }
 .pneuma-crewtools .hub-teammate-heading {
@@ -3268,9 +3215,6 @@ html[data-cpr-theme="darkmode"] .crewtools-roll-outcome.failure,
   border-left-color: #d4ac18;
   background: rgba(230, 190, 35, 0.1);
 }
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .hub-teammates {
-  --pneuma-purple: #e6c443;
-}
 
 .pneuma-crewtools .hub-teammate-name:hover,
 .pneuma-crewtools .hub-teammate-name:active {
@@ -3302,9 +3246,6 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .hub-teammates {
   background: rgba(130, 86, 53, 0.12);
   margin-bottom: 0.5rem;
 }
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .downtime-nomad {
-  --pneuma-purple: #c8996f;
-}
 .pneuma-crewtools .nomad-vehicle-slots {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3313,7 +3254,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .downtime-nomad {
 .pneuma-crewtools .nomad-vehicle-slot {
   min-width: 0;
   padding: 0.4rem;
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-radius: 4px;
   display: flex;
   flex-direction: column;
@@ -3357,7 +3298,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .downtime-nomad {
 .pneuma-crewtools .nomad-respec {
   margin-top: 0.65rem;
   padding-top: 0.5rem;
-  border-top: 1px solid var(--color-border-light-primary, #999);
+  border-top: 1px solid var(--color-border, #999);
 }
 .pneuma-crewtools .nomad-respec > strong {
   display: block;
@@ -3400,14 +3341,6 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .downtime-nomad {
 .crew-downtime-adjustment .notes {
   margin: -0.4rem 0 0;
 }
-.crew-downtime-adjustment-dialog .dialog-buttons {
-  gap: 0.5rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--color-border-light-primary, #888);
-}
-.crew-downtime-adjustment-dialog .dialog-buttons button {
-  margin: 0;
-}
 
 /* Keep rent and its compact percentage control together at every window width. */
 .pneuma-crewtools .hq-property-fields .hq-rent-row {
@@ -3427,7 +3360,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .downtime-nomad {
 .pneuma-crewtools .netrunner-deck {
   min-width: 0;
   padding: 0.4rem;
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-radius: 4px;
   display: flex;
   flex-direction: column;
@@ -3475,10 +3408,6 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .downtime-nomad {
   --pneuma-purple: #a94f08;
   --downtime-accent: #a94f08;
   background: rgba(225, 123, 32, 0.13);
-}
-html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
-  --pneuma-purple: #f4a45e;
-  --downtime-accent: #f4a45e;
 }
 .pneuma-crewtools .netrunner-role > summary {
   color: var(--pneuma-purple);
@@ -3561,7 +3490,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   font-weight: 600;
 }
 .pneuma-crewtools .crew-settings-panel {
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-left: 3px solid var(--pneuma-purple);
   border-radius: 4px;
   background: var(--pneuma-panel);
@@ -3571,12 +3500,16 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   gap: 8px;
   padding: 10px;
 }
-.pneuma-crewtools .crew-settings-options label {
+.pneuma-crewtools .armor-repair-option {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 0.5rem;
 }
-.pneuma-crewtools .crew-settings-form input[type="checkbox"] {
+.pneuma-crewtools .armor-repair-option > input[type="checkbox"] {
+  flex: 0 0 auto;
+}
+.pneuma-crewtools .crew-settings-form:not(.armor-repair-settings) input[type="checkbox"] {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
@@ -3610,13 +3543,13 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 .pneuma-crewtools .crew-settings-table tbody tr:nth-child(even) {
   background: var(--pneuma-panel);
 }
-.pneuma-crewtools .crew-settings-table input:not([type="checkbox"]) {
+.pneuma-crewtools .crew-settings-form:not(.armor-repair-settings) .crew-settings-table input:not([type="checkbox"]) {
   box-sizing: border-box;
   width: 100%;
   height: 28px;
   margin: 0;
   padding: 3px 6px;
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-radius: 4px;
   font: inherit;
   box-shadow: none;
@@ -3636,7 +3569,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 .pneuma-crewtools .crew-settings-footer {
   display: flex;
   justify-content: flex-end;
-  border-top: 1px solid var(--color-border-light-primary, #999);
+  border-top: 1px solid var(--color-border, #999);
   padding-top: 10px;
 }
 
@@ -3667,7 +3600,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   width: 100%;
   margin: 3px 0 0;
   padding: 3px 6px;
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-radius: 4px;
   font: inherit;
   font-weight: 400;
@@ -3741,7 +3674,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   min-width: 0;
   margin: 0;
   padding: 12px;
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-radius: 5px;
   background: var(--pneuma-panel);
 }
@@ -3771,7 +3704,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   padding: 3px 6px;
   font: inherit;
   font-weight: 400;
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-radius: 4px;
   box-shadow: none;
 }
@@ -3802,7 +3735,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   font-size: 12px;
 }
 .pneuma-crewtools .activity-payouts {
-  border: 1px solid var(--color-border-light-primary, #999);
+  border: 1px solid var(--color-border, #999);
   border-radius: 5px;
   overflow: hidden;
 }
@@ -3860,7 +3793,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   text-shadow: none;
 }
 .pneuma-crewtools .activity-payouts tbody tr {
-  border-bottom: 1px solid var(--color-border-light-primary, #999);
+  border-bottom: 1px solid var(--color-border, #999);
 }
 .pneuma-crewtools .activity-payouts tbody tr:nth-child(even) {
   background: var(--pneuma-panel);
@@ -3876,11 +3809,12 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border-top: 1px solid var(--color-border-light-primary, #999);
+  border-top: 1px solid var(--color-border, #999);
   padding-top: 12px;
 }
 .pneuma-crewtools .activity-footer button {
   flex: 0 0 auto;
+  margin-inline-start: auto;
   width: auto;
   padding: 0 14px;
   min-height: 34px;
@@ -3972,7 +3906,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 .pneuma-crewtools .activity-empty {
   padding: 24px 12px;
   text-align: center;
-  border: 1px dashed var(--color-border-light-primary, #999);
+  border: 1px dashed var(--color-border, #999);
   border-radius: 5px;
 }
 
@@ -4351,9 +4285,49 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 #client-settings .pneuma-homebrew-disclaimer {
   margin: 12px 0 4px;
   padding-top: 10px;
-  border-top: 1px solid var(--color-border-light-primary, #888);
+  border-top: 1px solid var(--color-border, #888);
   font-size: 0.85em;
   line-height: 1.4;
+}
+
+:has(> .pneuma-settings-heading) {
+  row-gap: 0;
+}
+.pneuma-settings-heading {
+  margin: 0;
+  padding: 0 12px 8px;
+  min-width: 0;
+  border-bottom: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.pneuma-settings-heading legend {
+  font-weight: bold;
+  padding: 0 6px;
+}
+.form-group.crew-boxed-setting {
+  box-sizing: border-box;
+  margin: 0;
+  padding-inline: 12px;
+  border-inline: var(--crew-settings-edge);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+.form-group.crew-boxed-setting[hidden], .form-group.crew-boxed-setting.hidden, .pneuma-settings-heading[hidden] { display: none; }
+.form-group.crew-boxed-setting > label { min-width: 0; overflow-wrap: normal; word-break: normal; }
+.form-group.crew-boxed-setting > :is(.hint, .notes) { grid-column: 1 / -1; margin-top: 0; }
+.form-group.crew-boxed-setting > .form-fields { min-width: 0; max-width: 320px; justify-content: flex-end; }
+.form-group.crew-boxed-setting.crew-box-end {
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: var(--crew-settings-edge);
+  border-radius: 0 0 var(--crew-settings-radius) var(--crew-settings-radius);
+}
+
+.form-group[data-crew-settings-restricted] {
+  display: none !important;
 }
 
 .pneuma-crewtools .hub-actions [data-hub-morale] {
@@ -4382,7 +4356,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   grid-row: 1;
 }
 #pneuma-crewtools-calendar.has-external-shortcuts .pneuma-crew-hud button {
-  height: 26px;
+  height: 24px;
 }
 #pneuma-crewtools-calendar.has-external-shortcuts > .pneuma-external-shortcut {
   grid-column: 2;
@@ -4435,7 +4409,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   align-items: center;
   gap: 1.5rem;
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-left: 3px solid var(--pneuma-accent);
   border-radius: 4px;
   background: var(--pneuma-panel);
@@ -4464,6 +4438,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 .pneuma-crewtools .ip-spending-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.5rem;
   flex: 1;
   min-height: 0;
@@ -4471,7 +4446,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 .pneuma-crewtools .ip-spending-panel {
   min-width: 0;
   min-height: 0;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 4px;
   background: var(--pneuma-panel);
   overflow: hidden;
@@ -4484,7 +4459,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   margin: 0;
   padding: 0.4rem 0.55rem;
   border: 0;
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
   background: var(--pneuma-panel-strong);
   font-size: 0.95rem;
   font-weight: 700;
@@ -4550,7 +4525,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   grid-template-columns: minmax(0, 1fr) 55px 26px 74px;
   align-items: center;
   gap: 0.3rem;
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
   padding: 0.4rem 0.15rem;
   font-size: 0.83rem;
 }
@@ -4573,7 +4548,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 }
 .pneuma-crewtools .ip-spending-badge {
   display: inline-block;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 3px;
   padding: 0 0.2rem;
   font-size: 0.65rem;
@@ -4640,7 +4615,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   justify-content: space-between;
   align-items: baseline;
   gap: 0.5rem;
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
   padding: 0.45rem 0;
   font-size: 0.8rem;
 }
@@ -4655,9 +4630,9 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   font-size: 0.8rem;
 }
 .pneuma-crewtools .ip-spending-checkout {
-  flex-shrink: 0;
+  grid-column: 2;
   padding: 0.5rem 0.6rem 0.6rem;
-  border-top: 1px solid var(--color-border-light-primary, #777);
+  border-top: 1px solid var(--color-border, #777);
   background: var(--pneuma-panel-strong);
 }
 .pneuma-crewtools .ip-spending-total {
@@ -4699,7 +4674,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   padding: 3px 4px;
   font-size: 0.8rem;
   border-bottom: 1px solid
-    color-mix(in srgb, var(--color-border-light-primary, #777) 45%, transparent);
+    color-mix(in srgb, var(--color-border, #777) 45%, transparent);
 }
 .pneuma-crewtools
   .ip-spending-skills
@@ -4738,18 +4713,14 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   vertical-align: middle;
 }
 
-/* CrewTools Treatment: the Hub/IP planner's panels, accents and compact controls. */
-.crewtools-treatment .dialog-content {
-  padding: 0.4rem;
-  color: var(--cpr-text-normal, inherit);
-}
+/* Treatment shares the Hub's panel layout and accents. */
 .crewtools-treatment .pneuma-treatment-patient-picker {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.55rem;
   padding: 0.55rem 0.65rem;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-left: 3px solid var(--pneuma-accent);
   border-radius: 4px;
   background: var(--pneuma-panel);
@@ -4782,7 +4753,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 .crewtools-treatment .pneuma-treatment-section {
   flex-shrink: 0;
   min-width: 0;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 4px;
   background: var(--pneuma-panel);
   overflow: hidden;
@@ -4794,7 +4765,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   margin: 0;
   padding: 0.4rem 0.55rem;
   border: 0;
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
   background: var(--pneuma-panel-strong);
   font-size: 0.95rem;
   font-weight: 700;
@@ -4816,7 +4787,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 }
 .crewtools-treatment .pneuma-treatment-columns > div:not(:first-child) {
   padding: 0.35rem;
-  border: 1px solid var(--color-border-light-primary, #777);
+  border: 1px solid var(--color-border, #777);
   border-radius: 3px;
   background: var(--pneuma-panel);
 }
@@ -4835,40 +4806,15 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   gap: 0.3rem;
 }
 .crewtools-treatment :is(button, select, input) {
-  box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
-  margin: 0;
-  border: 1px solid var(--color-border-light-primary, #777);
-  border-radius: 3px;
-  color: var(--cpr-text-normal, inherit);
-  font-size: 0.78rem;
-}
-.crewtools-treatment :is(select, input) {
-  height: 28px;
 }
 .crewtools-treatment .pneuma-treatment-section select {
   width: 100%;
 }
 .crewtools-treatment .pneuma-treatment-list button {
   width: 100%;
-  min-height: 28px;
-  padding: 0.3rem;
-  line-height: 1.2;
-  background: var(--pneuma-panel);
   white-space: normal;
-}
-.crewtools-treatment .pneuma-treatment-list button:hover:not(:disabled),
-.crewtools-treatment .pneuma-treatment-list button:focus-visible {
-  border-color: var(--pneuma-accent);
-  background: var(--pneuma-accent-soft);
-  box-shadow: none;
-}
-.crewtools-treatment .pneuma-treatment-list button:disabled {
-  opacity: 0.4;
-  filter: grayscale(1);
-  box-shadow: none;
-  cursor: not-allowed;
 }
 .crewtools-treatment .pneuma-stabilize-table {
   width: calc(100% - 1.1rem);
@@ -4896,7 +4842,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   background: var(--pneuma-panel);
 }
 .crewtools-treatment .pneuma-stabilize-table tbody tr {
-  border-bottom: 1px solid var(--color-border-light-primary, #777);
+  border-bottom: 1px solid var(--color-border, #777);
 }
 .crewtools-treatment-result {
   margin: 6px 0;
@@ -4913,14 +4859,18 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 }
 
 /* Player Settings on the Crew Tools mini-HUD. */
-.pneuma-player-settings .filters,
-.pneuma-player-settings .sidebar,
-.pneuma-player-settings nav.tabs { display: none; }
-.pneuma-player-settings .categories { flex: 1; min-width: 0; }
-.pneuma-player-settings-launcher { position: absolute; left: 3px; top: 3px; pointer-events: auto; width: 20px; z-index: 10; }
+.pneuma-player-settings-launcher {
+  position: absolute;
+  left: 1px;
+  bottom: 1px;
+  pointer-events: auto;
+  z-index: 10;
+}
 #pneuma-crewtools-calendar .pneuma-player-settings-anchor > button {
+  display: grid;
+  place-items: center;
   width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0;
-  font-size: 10px; line-height: 16px;
+  font-size: 9px; line-height: 1;
   color: var(--pneuma-hud-icon-color, #69c9ed);
   background: transparent; border: none; border-radius: 0; box-shadow: none;
   cursor: pointer;
@@ -4929,45 +4879,23 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 #pneuma-crewtools-calendar .pneuma-player-settings-anchor > button:hover { text-shadow: 0 0 5px currentColor; }
 #pneuma-crewtools-calendar .pneuma-player-settings-anchor > button:focus-visible { outline: 1px solid currentColor; }
 
-
-
-
-
-
-
 .pneuma-player-settings-anchor { position: relative; width: 16px; height: 16px; }
 
-/* Share the Combat Tools attack-panel surface; body placement escapes HUD stacking. */
-#context-menu.pneuma-user-settings-popup {
-  position: fixed; z-index: 2147483647; width: 230px; min-width: 210px;
-  max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto;
-  box-sizing: border-box; pointer-events: auto; text-align: left;
-  background: rgba(12,14,18,.96);
-  color: var(--pneuma-panel-color, #eee);
-  border: var(--pneuma-panel-border, 1px solid rgba(255,255,255,.22));
-  border-radius: var(--pneuma-panel-radius, 4px);
-  box-shadow: var(--pneuma-panel-shadow, 0 2px 8px rgba(0,0,0,.35));
-  padding: var(--pneuma-panel-padding, 8px);
-  font: var(--pneuma-panel-font-size, 13px)/1.4 var(--font-primary, sans-serif);
-  text-shadow: none; letter-spacing: normal;
+#context-menu > .pneuma-player-settings-menu-heading {
+  margin: 0;
+  padding: 0.35rem 0.45rem;
+  border-bottom: 1px solid currentColor;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
 }
-#context-menu.pneuma-user-settings-popup .pneuma-user-settings-heading {
-  display: block; padding: 4px 6px; border: 1px solid; border-radius: 3px;
-  font-weight: bold; margin-bottom: 6px; text-align: left;
-}
-#context-menu.pneuma-user-settings-popup .context-item { white-space: normal; }
-#context-menu.pneuma-user-settings-popup .context-item:hover { background: var(--pneuma-menu-hover-background, rgba(255,255,255,.16)); }
-#context-menu.pneuma-user-settings-popup [aria-disabled="true"] { opacity: .5; cursor: default; }
 
-/* HQ uses the window scroll area rather than a viewport-capped inner form. */
-#pneuma-crewtools-headquarters .window-content {
-  min-height: 0;
-  overflow-y: auto;
-}
+/* Share the Combat Tools attack-panel surface; body placement escapes HUD stacking. */
+
 .pneuma-crewtools .payout-inbox-form.hq-management {
   max-height: none;
-  overflow: visible;
-  flex: 0 0 auto;
+  min-height: 0;
+  flex: 1;
 }
 .pneuma-crewtools .hq-columns {
   display: grid;
@@ -5014,7 +4942,7 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 .pneuma-crewtools .hq-columns .hq-buy {
   border-left: 0;
   padding-left: 0;
-  border-top: 1px solid var(--color-border-light-primary, #888);
+  border-top: 1px solid var(--color-border, #888);
   padding-top: 0.65rem;
 }
 .pneuma-crewtools .hq-header {
@@ -5023,8 +4951,10 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   align-items: center;
   gap: 0.5rem;
 }
-.pneuma-crewtools .hq-header > label {
+.pneuma-crewtools .hq-header > .form-group {
   flex: 1 1 15rem;
+  min-width: 0;
+  margin: 0;
 }
 .pneuma-crewtools .hq-header .hq-ip-balance {
   padding: 0.35rem 0.6rem;
@@ -5067,27 +4997,14 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
   margin: 0.35rem 0;
 }
 .pneuma-crewtools .rent-settings-form .rent-charge :is(input, button) {
-  box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 1.75rem;
-  min-height: 0;
-  margin: 0;
 }
 .pneuma-crewtools .rent-settings-form [data-remove-rate] {
   padding: 0;
   line-height: 1;
 }
 .pneuma-crewtools .rent-settings-form [data-remove-rate] i {
-  margin: 0;
-}
-.pneuma-crewtools .rent-settings-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-.pneuma-crewtools .rent-settings-actions button {
-  width: auto;
-  min-width: 9rem;
   margin: 0;
 }
 @container (max-width: 700px) {
@@ -5097,11 +5014,157 @@ html[data-cpr-theme="darkmode"] .pneuma-crewtools .netrunner-role {
 }
 
 /* Match CombatTools' red mug for homebrew settings, even when it is disabled. */
-.pneuma-settings-groups i.pneuma-homebrew-rule-icon {
+i.pneuma-homebrew-rule-icon {
   color: #c62828 !important;
   font-size: 14px;
   cursor: help;
 }
 
-/* Native search hides rows; omit their empty group headings as well. */
-.pneuma-settings-groups fieldset:not(:has(.form-group:not(.hidden):not([hidden]))) { display: none; }
+.pneuma-crewtools .workshop-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}
+
+.pneuma-crewtools .workshop-actions > button {
+  width: auto;
+}
+
+.pneuma-crew-action-dialog footer.form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.pneuma-crew-action-dialog footer.form-footer > button {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  padding-inline: 12px;
+}
+
+/* Keep window-level actions outside the scrolling region. */
+.pneuma-crewtools.application:has(> .window-content > .pneuma-window-with-actions),
+.pneuma-crew-dialog-with-actions.application {
+  max-height: calc(100dvh - 1rem);
+}
+
+.pneuma-crewtools.application > .window-content:has(> .pneuma-window-with-actions),
+.pneuma-crew-dialog-with-actions :is(.window-content, .dialog-form) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pneuma-crewtools .pneuma-window-with-actions {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+
+.pneuma-crewtools .pneuma-window-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: inherit;
+  min-height: 0;
+  padding: 0.25rem;
+  overflow: auto;
+}
+
+.pneuma-crewtools .pneuma-window-body > * {
+  flex: none;
+}
+
+.pneuma-crewtools .pneuma-window-body > .actor-exclusions-list {
+  overflow: visible;
+}
+
+.pneuma-crew-dialog-with-actions :is(
+  .dialog-content,
+  .window-content > .pneuma-crew-dialog-body,
+  .dialog-form > .pneuma-crew-dialog-body
+) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.pneuma-crewtools .pneuma-window-actions,
+.pneuma-crew-dialog-with-actions footer.form-footer {
+  flex: none;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.65rem;
+}
+
+.pneuma-crewtools .preview-section:first-child {
+  overflow: auto;
+}
+
+.pneuma-crewtools .payout-form .participant-list {
+  min-height: 0;
+}
+
+.crew-player-settings .pneuma-window-body .form-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+.crew-player-settings .pneuma-window-body .form-group:has(input[type="checkbox"]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.crew-player-settings .form-group > :is(label, span, .form-fields, output, .hint, .notes) {
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.35;
+}
+.crew-player-settings .form-group > :is(.hint, .notes) { grid-column: 1 / -1; }
+.crew-player-settings .form-group details { min-width: 0; overflow-wrap: anywhere; }
+
+.crew-player-settings .pneuma-window-body .form-group:has(color-picker) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.crew-player-settings .form-group color-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: auto;
+  flex: none;
+}
+.crew-player-settings color-picker input[type="text"] {
+  box-sizing: content-box;
+  width: 8ch;
+  min-width: 0;
+  flex: none;
+  padding-inline: 0.3rem;
+}
+.crew-player-settings color-picker input[type="color"] {
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 0;
+  flex: none;
+}
+
+.crew-player-settings .pneuma-window-body .form-group:has(select) {
+  grid-template-columns: minmax(0, 1fr) fit-content(48%);
+}
+.crew-player-settings .form-group:has(select) > .form-fields {
+  justify-self: end;
+}
+.crew-player-settings .form-group select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.crew-player-settings .crew-user-settings-section { min-width: 0; margin: 0; padding: 0.5rem 0.7rem; }
+.crew-player-settings .crew-user-settings-section .form-group + .form-group { margin-top: 0.6rem; }

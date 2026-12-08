@@ -1,0 +1,56 @@
+<section class="pneuma-week" aria-label="Campaign calendar">
+  <header class="pneuma-week-header">
+    {{#if currentDate}}
+      <time class="pneuma-week-current-date" datetime="{{current}}">{{currentDate}}</time>
+    {{else}}
+      <strong class="pneuma-week-current-date">Campaign Calendar</strong>
+    {{/if}}
+    <div class="pneuma-week-actions">
+      {{#if canManage}}
+        <button type="button" class="pneuma-week-manage-date" data-calendar-manage>Edit Date</button>
+        {{#if days}}
+          <button type="button" class="pneuma-week-manage-weather" data-calendar-edit-weather>Edit Weather</button>
+        {{/if}}
+      {{/if}}
+      <button type="button" class="pneuma-week-close" data-calendar-close aria-label="Close calendar" title="Close calendar">
+        <i class="fas fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+  {{#if days}}
+    <ol class="pneuma-week-days" role="list">
+      {{#each days}}
+        <li class="pneuma-week-day" data-calendar-date="{{iso}}" {{#if isToday}}aria-current="date"{{/if}}>
+          <header class="pneuma-week-day-heading">
+            <strong class="pneuma-week-weekday">{{weekday}}</strong>
+            <time class="pneuma-week-date-label" datetime="{{iso}}">{{dateLabel}}</time>
+            {{#if relativeLabel}}<span class="pneuma-week-relative">{{relativeLabel}}</span>{{/if}}
+          </header>
+          <hr class="pneuma-week-day-divider">
+          <div class="pneuma-week-weather">
+            {{#each periods}}
+              <div class="pneuma-week-weather-period" data-weather-period="{{period}}" {{#if special}}data-weather-special{{/if}} {{#if pending}}data-weather-pending{{/if}}>
+                <span class="pneuma-week-weather-label">{{label}}</span>
+                {{#if iconImage}}
+                  <img class="pneuma-week-weather-icon pneuma-week-weather-art" src="{{iconImage}}" alt="" title="{{tooltip}}">
+                {{else}}
+                  <i class="fas {{icon}} pneuma-week-weather-icon" aria-hidden="true" title="{{tooltip}}"></i>
+                {{/if}}
+                <span class="pneuma-week-weather-condition" title="{{tooltip}}" {{#if special}}tabindex="0" aria-label="{{tooltip}}"{{/if}}>{{condition}}</span>
+                <span class="pneuma-week-weather-temperature" aria-label="{{temperatureLabel}}"><span aria-hidden="true">{{temperature}}</span></span>
+              </div>
+            {{/each}}
+          </div>
+          {{#if holiday}}
+            <div class="pneuma-week-holiday">
+              <i class="fas {{holiday.icon}}" aria-hidden="true"></i>
+              <span>{{holiday.text}}</span>
+            </div>
+          {{/if}}
+        </li>
+      {{/each}}
+    </ol>
+  {{else}}
+    <p class="pneuma-week-note">The campaign date is unavailable.</p>
+  {{/if}}
+</section>

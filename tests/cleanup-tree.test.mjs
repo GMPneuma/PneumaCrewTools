@@ -160,7 +160,7 @@ test("finds flagged pages without a module-owned parent, chat cards, settings an
     settings: new Map([
       [
         "pref",
-        { namespace: ns, key: "pref", scope: "client", name: "My Preference" },
+        { namespace: ns, key: "pref", scope: "user", name: "My Preference" },
       ],
     ]),
     get: () => true,
@@ -174,7 +174,7 @@ test("finds flagged pages without a module-owned parent, chat cards, settings an
   assert.ok(node("Actor.a1").children.includes(node("Actor.a1.Item.lost")));
   assert.equal(node("Compendium.pack.items.Item.template").missing, false);
   assert.ok(node("ChatMessage.chat1"));
-  assert.match(node("ClientSetting.pref").note, /browser/);
+  assert.match(node("UserSetting.pref").note, /current user/);
 });
 test("does not traverse unrelated native contents, other module flags or confuse transaction IDs with objects", () => {
   const f = fixture();

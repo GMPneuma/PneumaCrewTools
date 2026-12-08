@@ -1,3 +1,4 @@
+import { foundryGlobals } from "./support/foundry-v13.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -65,7 +66,7 @@ function fixture() {
           target: ts.ScriptTarget.ES2022,
         },
       }).outputText,
-      {
+      foundryGlobals({
         exports,
         require: (key) => load(key.slice(2)),
         game,
@@ -87,7 +88,7 @@ function fixture() {
             return data;
           },
         },
-      },
+      }),
     );
     return exports;
   }

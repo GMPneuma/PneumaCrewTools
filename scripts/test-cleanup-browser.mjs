@@ -1,3 +1,4 @@
+import { installDialogFixture } from "./support/dialog-v2-fixture.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -48,6 +49,7 @@ try {
       ) +
       "\n*{box-sizing:border-box}body{background:#333;font:14px Arial;color:#222}main{width:1020px;height:720px;padding:12px;margin:16px auto;background:#eee}button,input{font:inherit;padding:5px}table{border-collapse:collapse}th{text-align:left;padding:8px}td{border-bottom:1px solid #bbb}p{line-height:1.4}button{cursor:pointer}",
   });
+  await installDialogFixture(page);
   await page.evaluate(
     ({ source, treeSource, template }) => {
       const ns = "pneuma-crewtools";
@@ -113,7 +115,7 @@ try {
           document.querySelector("main").innerHTML = Handlebars.compile(
             template,
           )(this.getData());
-          this.activateListeners([document.querySelector("main")]);
+          this.activateListeners(document.querySelector("main"));
           return this;
         }
       }
@@ -149,7 +151,7 @@ try {
       });
       const exports = {};
       new Function("exports", "require", source)(exports, (path) =>
-        path === "./cleanup-tree"
+        path === "./crew-dialog" ? { crewDialog: window.crewDialog } : path === "./cleanup-tree"
           ? treeExports
           : path === "./foundry-form"
             ? { CrewToolsForm: Base }

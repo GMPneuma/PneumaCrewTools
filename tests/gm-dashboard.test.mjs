@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 function fixture() {
   const calls = [],
@@ -72,7 +72,7 @@ function fixture() {
     "./ui-refresh": { coalesceRefresh: (f) => f, isCrewPage: (p) => p.crew },
   };
   const exports = {};
-  vm.runInNewContext(
+  runInFoundryContext(
     ts.transpileModule(
       fs.readFileSync(
         new URL("../src/gm-dashboard.ts", import.meta.url),
@@ -90,7 +90,7 @@ function fixture() {
       require: (k) => {
         if (k !== "./expire-downtime") return deps[k];
         const exports = {};
-        vm.runInNewContext(
+        runInFoundryContext(
           ts.transpileModule(
             fs.readFileSync("src/expire-downtime.ts", "utf8"),
             { compilerOptions: { module: ts.ModuleKind.CommonJS } },
@@ -165,7 +165,7 @@ test("Dashboard TECH recovery routes the blocked character and disables itself a
     },
     disabled: false,
   };
-  dashboard.activateListeners([{ querySelectorAll: () => [button] }]);
+  dashboard.activateListeners({ querySelectorAll: () => [button] });
   click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.ok(f.calls.includes("techRecovery:a"));
@@ -183,7 +183,7 @@ test("GM dashboard guards entry, preserves pending records and routes actions", 
       dataset: { gmDashboardAction: action },
       addEventListener: (_e, fn) => (click = fn),
     };
-    dashboard.activateListeners([{ querySelectorAll: () => [button] }]);
+    dashboard.activateListeners({ querySelectorAll: () => [button] });
     click();
     await new Promise((r) => setImmediate(r));
     assert.ok(f.calls.includes(action));
@@ -202,7 +202,7 @@ test("expiration requires confirmation; module records refresh an open dashboard
     dataset: { gmDashboardAction: "expire" },
     addEventListener: (_e, fn) => (click = fn),
   };
-  dashboard.activateListeners([{ querySelectorAll: () => [button] }]);
+  dashboard.activateListeners({ querySelectorAll: () => [button] });
   click();
   assert.ok(!f.calls.includes("expire"));
   f.dialogs.at(-1).buttons.cancel.callback();
@@ -228,7 +228,7 @@ test("rent requires confirmation; cancel, close and repeated clicks are safe", a
     dataset: { gmDashboardAction: "rent" },
     addEventListener: (_e, fn) => (click = fn),
   };
-  dashboard.activateListeners([{ querySelectorAll: () => [button] }]);
+  dashboard.activateListeners({ querySelectorAll: () => [button] });
   for (const dismiss of ["cancel", "close"]) {
     click();
     const dialog = f.dialogs.at(-1);
@@ -262,7 +262,7 @@ for (const action of ["adjustDowntime", "hqIp"]) {
       dataset: { gmDashboardAction: action },
       addEventListener: (_e, fn) => (click = fn),
     };
-    dashboard.activateListeners([{ querySelectorAll: () => [button] }]);
+    dashboard.activateListeners({ querySelectorAll: () => [button] });
     click();
     const dialog = f.instances.at(-1);
     const config = f.dialogs.at(-1);

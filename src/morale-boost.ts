@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { MODULE_ID } from "./constants";
 import { getHeadquarters } from "./headquarters";
 import { improvementLevel, moraleBenefits } from "./hq-benefits";
@@ -7,7 +8,7 @@ export function openMoraleBoost(): void {
     (h) => improvementLevel(h, "moraleBoost") > 0,
   );
   if (!entries.length) return;
-  new Dialog(
+  crewDialog(
     {
       title: "Morale Boost",
       content: entries
@@ -32,5 +33,5 @@ export function openMoraleBoost(): void {
       buttons: { close: { label: "Close" } },
     },
     { classes: [MODULE_ID], width: 560, height: "auto", resizable: true },
-  ).render(true);
+  ).render({ force: true });
 }

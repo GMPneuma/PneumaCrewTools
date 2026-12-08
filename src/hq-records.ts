@@ -54,7 +54,7 @@ export async function ensureHeadquartersJournal() {
     throw new Error("A GM must prepare the Headquarters Journal.");
   let journal = headquartersJournal();
   if (!journal)
-    journal = await JournalEntry.create({
+    journal = await foundry.documents.JournalEntry.implementation.create({
       name: "Headquarters",
       folder: await recordFolder(),
       ownership: { default: 2 },

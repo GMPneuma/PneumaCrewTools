@@ -407,7 +407,7 @@ export async function processMedical(
         if (!h || !Number.isFinite(h.value) || !Number.isFinite(h.max))
           throw new Error("Native current/maximum Humanity is unavailable.");
         await beginRoll();
-        const roll = await new Roll(t.formula).evaluate();
+        const roll = await new foundry.dice.Roll(t.formula).evaluate();
         if (!Number.isFinite(roll.total))
           throw new Error("Humanity roll returned no total.");
         const after = Math.max(h.value, Math.min(h.max, h.value + roll.total));
@@ -480,7 +480,7 @@ export async function processMedical(
           : undefined;
       const item = basicDrug
         ? undefined
-        : ((await fromUuid(a.uuid ?? "")) as FoundryItem | undefined);
+        : ((await foundry.utils.fromUuid(a.uuid ?? "")) as FoundryItem | undefined);
       if (
         !basicDrug &&
         (!item ||
@@ -757,7 +757,7 @@ export async function processMedical(
   // Chat is a receipt, never part of committing or retrying the medical action.
   if (card) {
     try {
-      await ChatMessage.create({
+      await foundry.documents.ChatMessage.implementation.create({
         speaker: { actor: actor.id, alias: actor.name },
         whisper: activityRollRecipients(actor),
         content: rollCard(card),

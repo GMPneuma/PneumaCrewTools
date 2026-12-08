@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 function load(file, deps = {}, globals = {}) {
   const exports = {};
-  vm.runInNewContext(
+  runInFoundryContext(
     ts.transpileModule(fs.readFileSync("src/" + file + ".ts", "utf8"), {
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
@@ -85,7 +85,7 @@ test("historical export uses saved values, keeps every scope, and is repeatable 
     formatter.historicalDiscordMarkdown(r, {}).includes("Original Name"),
   );
 });
-test("history picker guards GM access, handles empty history and only exports the selected saved record", () => {
+test("history picker guards GM access, handles empty history and only exports the selected saved record", async () => {
   const game = { user: { isGM: false } },
     dialogs = [],
     summaries = [],
@@ -130,12 +130,12 @@ test("history picker guards GM access, handles empty history and only exports th
     dialogs
       .at(-1)
       .buttons.export.callback([{ querySelector: () => ({ value: "saved" }) }]);
-  exportSelected();
-  exportSelected();
+  await exportSelected();
+  await exportSelected();
   assert.equal(summaries.length, 2);
   assert.equal(summaries[0], summaries[1]);
   assert.ok(!summaries[0].includes("Other Session"));
   game.user.isGM = false;
-  exportSelected();
+  await exportSelected();
   assert.equal(summaries.length, 2);
 });

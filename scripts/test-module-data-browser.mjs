@@ -1,3 +1,4 @@
+import { installDialogFixture } from "./support/dialog-v2-fixture.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -48,6 +49,7 @@ try {
       ) +
       "\nbody{font:14px Arial;background:#eaeaea;color:#222}button,select,input{font:inherit}button{padding:5px} main{background:#fafafa;padding:12px}summary{padding:8px;cursor:pointer}fieldset{margin:8px 0}",
   });
+  await installDialogFixture(page);
   const result = await page.evaluate(
     async ({ sources, template }) => {
       Handlebars.registerHelper("disabled", (value) =>
@@ -101,7 +103,7 @@ try {
             this.pages = this.pages.filter((p) => !ids.includes(p.id));
           },
           sheet: {
-            render(_force, options) {
+            render(options) {
               window.openedJournal = { id: raw._id, ...options };
             },
           },
@@ -140,15 +142,22 @@ try {
           },
         },
       };
-      globalThis.JournalEntry = {
+      const journalEntry = {
         create: async (raw, options) => {
           if (!options.keepId || !options.keepEmbeddedIds || !options.noHook)
             throw Error("Missing native ID preservation options");
           return make(raw, game.journal);
         },
       };
-      globalThis.RollTable = { create: async (raw) => make(raw, game.tables) };
-      globalThis.Folder = { create: async (raw) => make(raw, game.folders) };
+      window.foundry.documents = {
+        JournalEntry: { implementation: journalEntry },
+        RollTable: {
+          implementation: { create: async (raw) => make(raw, game.tables) },
+        },
+        Folder: {
+          implementation: { create: async (raw) => make(raw, game.folders) },
+        },
+      };
       const actor = make(
         {
           _id: "a1",
@@ -204,12 +213,13 @@ try {
           const root = document.getElementById(ns + "-cleanup");
           root.className = ns;
           root.innerHTML = Handlebars.compile(template)(this.getData());
-          this.activateListeners({ 0: root });
+          this.activateListeners(root);
           return this;
         }
       }
       const load = (name) => {
         if (cache[name]) return cache[name];
+        if (name === "crew-dialog") return { crewDialog: window.crewDialog };
         if (name === "foundry-form") return { CrewToolsForm: Form };
         if (name === "constants") return { MODULE_ID: ns };
         if (name === "journal-format")
@@ -246,7 +256,7 @@ try {
         throw Error("Export must read records without writes");
       load("cleanup-settings").registerCleanupSettings();
       globalThis.manager = new Manager();
-      manager.render(true);
+      manager.render({ force: true });
       return {
         exportReadOnly: true,
       };
@@ -266,6 +276,7 @@ try {
   await page.locator('[data-open-journal][data-page="p1"]').click();
   assert.deepEqual(await page.evaluate(() => openedJournal), {
     id: "j1",
+    force: true,
     pageId: "p1",
   });
   const downloadEvent = page.waitForEvent("download");

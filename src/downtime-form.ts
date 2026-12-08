@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { trainingPanel } from "./hq-training";
 import { requestTraining } from "./downtime-service";
 import {
@@ -86,7 +87,7 @@ export async function projectDialog(
 ): Promise<void> {
   const actor = ownedCharacter(actorId);
   const source = sourceUuid
-    ? ((await fromUuid(sourceUuid)) as FoundryItem)
+    ? ((await foundry.utils.fromUuid(sourceUuid)) as FoundryItem)
     : undefined;
   if (mode !== "invention" && source?.documentName !== "Item")
     throw new Error("Drop an Item onto the project first.");
@@ -126,7 +127,7 @@ export async function projectDialog(
   const skills = fixedSkill ? [fixedSkill] : techSkills(actor);
   if (!skills.length) throw new Error("This character has no TECH skills.");
   const input = await new Promise<TechInput | null>((resolve) => {
-    new Dialog({
+    crewDialog({
       title:
         mode === "invention"
           ? "Invention"
@@ -174,7 +175,7 @@ export async function projectDialog(
           label: "Start Project",
           callback: (html) => {
             const val = (n: string) =>
-              html[0]?.querySelector<HTMLInputElement>('[name="' + n + '"]')
+              html.querySelector<HTMLInputElement>('[name="' + n + '"]')
                 ?.value ?? "";
             const chosen = source ? category : val("category");
             resolve({
@@ -198,7 +199,7 @@ export async function projectDialog(
       },
       default: "start",
       close: () => resolve(null),
-    }).render(true);
+    }).render({ force: true });
   });
   if (input) await requestTechAction("techStart", actorId, undefined, input);
 }
@@ -209,7 +210,7 @@ export async function startTherapyDialog(
 ): Promise<void> {
   const targets = medicalTargets(actorId);
   const action = await new Promise<MedicalAction | null>((resolve) => {
-    new Dialog({
+    crewDialog({
       title: provider ? "Provide Therapy" : "Start Therapy",
       content:
         '<form><div class="form-group"><label>Therapy</label><select name="therapy">' +
@@ -252,7 +253,7 @@ export async function startTherapyDialog(
             ? "Start Therapy · 7 days"
             : "Start Therapy",
           callback: (html) => {
-            const root = html[0];
+            const root = html;
             resolve({
               kind: provider ? "providerStart" : "patientStart",
               type: root?.querySelector<HTMLSelectElement>('[name="therapy"]')
@@ -270,7 +271,7 @@ export async function startTherapyDialog(
       },
       default: "cancel",
       close: () => resolve(null),
-    }).render(true);
+    }).render({ force: true });
   });
   if (action) {
     await requestMedicalAction(actorId, action);
@@ -296,72 +297,53 @@ export class DowntimeForm extends CrewToolsForm {
   }
   healingOptions = defaultHealingOptions();
   #submitting = false;
-  #rendering: Promise<void> | undefined;
-  #pendingRender:
-    { force: boolean; options: Record<string, unknown> } | undefined;
-  // Keep only one trailing refresh while Foundry renders the current state.
-  protected override _render(
-    force: boolean,
-    options: Record<string, unknown> = {},
-  ): Promise<void> {
+  #rendering?: Promise<this>;
+  #pendingRender?: CrewRenderOptions;
+
+  override render(
+    options: boolean | CrewRenderOptions = {},
+    previousOptions: CrewRenderOptions = {},
+  ): Promise<this> {
+    const request = typeof options === "boolean"
+      ? { ...previousOptions, force: options }
+      : options;
     if (this.#rendering) {
-      this.#pendingRender = {
-        force: force || !!this.#pendingRender?.force,
-        options,
-      };
+      this.#pendingRender = { ...request, force: request.force || this.#pendingRender?.force };
       return this.#rendering;
     }
     this.#rendering = (async () => {
-      let next:
-        { force: boolean; options: Record<string, unknown> } | undefined = {
-        force,
-        options,
-      };
+      let next: CrewRenderOptions | undefined = request;
       while (next) {
-        const actors = accessibleCrewActors();
-        const actor =
-          actors.find((a) => a.id === this.selectedActorId) ??
-          actors.find((a) => a.id === game.user?.character?.id) ??
-          actors[0];
-        if (actor && medtechRole(actor)) await loadMedicalCatalog();
-        await super._render(next.force, next.options);
+        await super.render(next);
         next = this.#pendingRender;
         this.#pendingRender = undefined;
       }
+      return this;
     })().finally(() => {
       this.#rendering = undefined;
+      this.#pendingRender = undefined;
     });
     return this.#rendering;
   }
-  // Spending is a repeatable action, never a save-and-close form operation.
-  protected override async _onSubmit(
-    event: Event,
-    options: Record<string, unknown> = {},
-  ): Promise<unknown> {
-    const result = await super._onSubmit(event, {
-      ...options,
-      preventClose: true,
-      preventRender: true,
-    });
-    this.render(false);
-    return result;
+
+  protected override async _prepareContext(options: object): Promise<object> {
+    const actors = accessibleCrewActors();
+    const actor =
+      actors.find((a) => a.id === this.selectedActorId) ??
+      actors.find((a) => a.id === game.user?.character?.id) ??
+      actors[0];
+    if (actor && medtechRole(actor)) await loadMedicalCatalog();
+    return super._prepareContext(options);
   }
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      title: "Crew Tools — Downtime",
-      classes: [...(super.defaultOptions.classes ?? []), MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/downtime.hbs`,
-      id: MODULE_ID + "-downtime",
-      width: 640,
-      height: 640,
-      resizable: true,
-      // Preserve the actual scrolling panel across native Foundry redraws.
-      scrollY: [".downtime-stack"],
-      closeOnSubmit: false,
-      submitOnChange: false,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-downtime",
+    position: { width: 640, height: 640 },
+    window: { title: "Crew Tools — Downtime", resizable: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/downtime.hbs`, scrollable: [".downtime-stack"] },
+  };
   override getData(): object {
     const index = getIndex();
     const actors = Array.from(game.actors).filter(
@@ -578,9 +560,9 @@ export class DowntimeForm extends CrewToolsForm {
       hasActor: Boolean(actor),
     };
   }
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (root)
       bindNomadVehicles(
         root,
@@ -588,7 +570,7 @@ export class DowntimeForm extends CrewToolsForm {
           this.selectedActorId ??
           root.querySelector<HTMLInputElement>('[name="actorId"]')?.value ??
           "",
-        () => this.render(false),
+        () => this.render(),
         (days, reset) =>
           requestNomadRespec(
             this.selectedActorId ??
@@ -617,7 +599,7 @@ export class DowntimeForm extends CrewToolsForm {
       try {
         this.selectedActorId = field("actorId");
         await fn();
-        this.render(false);
+        this.render();
       } catch (error) {
         report(error);
       } finally {
@@ -716,7 +698,7 @@ export class DowntimeForm extends CrewToolsForm {
                   (e) => e.custom?.cycle === cycleId && e.custom.result,
                 )?.custom;
                 if (custom?.result)
-                  showCustomResult(actorId, cycleId, () => this.render(false));
+                  showCustomResult(actorId, cycleId, () => this.render());
               }
             }),
         );
@@ -787,11 +769,12 @@ export class DowntimeForm extends CrewToolsForm {
                   getDowntime(field("actorId")),
                   field("actorId"),
                 ).find((p) => p.id === id);
-                const item = (await fromUuid(project?.sourceUuid ?? "")) as
-                  FoundryItem | undefined;
+                const item = (await foundry.utils.fromUuid(
+                  project?.sourceUuid ?? "",
+                )) as FoundryItem | undefined;
                 if (!item || item.documentName !== "Item")
                   throw new Error("The original project Item is missing.");
-                item.sheet?.render(true);
+                item.sheet?.render({ force: true });
                 return;
               }
               if (button.dataset.techAction === "techCancel") {
@@ -801,7 +784,7 @@ export class DowntimeForm extends CrewToolsForm {
                 ).find((p) => p.id === id && p.active);
                 if (!project) throw new Error("Active project not found.");
                 const confirmed = await new Promise<boolean>((resolve) => {
-                  new Dialog({
+                  crewDialog({
                     title: "Cancel TECH Project?",
                     content:
                       "<p>Are you sure you want to cancel <strong>" +
@@ -824,7 +807,7 @@ export class DowntimeForm extends CrewToolsForm {
                     },
                     default: "keep",
                     close: () => resolve(false),
-                  }).render(true);
+                  }).render({ force: true });
                 });
                 if (!confirmed) return;
               }
@@ -851,7 +834,7 @@ export class DowntimeForm extends CrewToolsForm {
               const kind = button.dataset.medicalAction!;
               if (kind === "clearRoll") {
                 const confirmed = await new Promise<boolean>((resolve) => {
-                  new Dialog({
+                  crewDialog({
                     title: "Clear interrupted medical roll?",
                     content:
                       "<p>This attempt stopped before money, Humanity or inventory changes. Clear it to retry? Any unsaved roll result will be discarded.</p>",
@@ -867,13 +850,13 @@ export class DowntimeForm extends CrewToolsForm {
                     },
                     default: "cancel",
                     close: () => resolve(false),
-                  }).render(true);
+                  }).render({ force: true });
                 });
                 if (!confirmed) return;
               }
               if (kind === "patientCancel" || kind === "providerCancel") {
                 const confirmed = await new Promise<boolean>((resolve) => {
-                  new Dialog({
+                  crewDialog({
                     title: "Cancel Therapy?",
                     content:
                       "<p>Cancel this therapy course? Allocated downtime days and money already spent will not be refunded.</p>",
@@ -889,7 +872,7 @@ export class DowntimeForm extends CrewToolsForm {
                     },
                     default: "keep",
                     close: () => resolve(false),
-                  }).render(true);
+                  }).render({ force: true });
                 });
                 if (!confirmed) return;
               }
@@ -930,13 +913,13 @@ export class DowntimeForm extends CrewToolsForm {
       ?.querySelector<HTMLSelectElement>('[name="patientType"]')
       ?.addEventListener("change", (event) => {
         this.patientChoice = (event.target as HTMLSelectElement).value;
-        this.render(false);
+        this.render();
       });
     root
       ?.querySelector<HTMLInputElement>('[name="patientPC"]')
       ?.addEventListener("change", (event) => {
         this.patientPC = (event.target as HTMLInputElement).checked;
-        this.render(false);
+        this.render();
       });
     root
       ?.querySelector<HTMLInputElement>('[name="patientAddiction"]')
@@ -946,7 +929,7 @@ export class DowntimeForm extends CrewToolsForm {
     root?.querySelector('[name="actorId"]')?.addEventListener("change", () => {
       this.selectedActorId = field("actorId");
       this.healingOptions = defaultHealingOptions();
-      this.render(true);
+      this.render({ force: true });
     });
     root
       ?.querySelectorAll<HTMLInputElement>("[data-healing-option]")
@@ -955,7 +938,7 @@ export class DowntimeForm extends CrewToolsForm {
           const key = input.dataset.healingOption as keyof HealingOptions;
           this.healingOptions[key] = input.checked;
           this.selectedActorId = field("actorId");
-          this.render(true);
+          this.render({ force: true });
         });
       });
     root
@@ -1033,6 +1016,7 @@ export class DowntimeForm extends CrewToolsForm {
     } finally {
       this.#submitting = false;
     }
+    void this.render({ focus: false });
   }
 }
 
@@ -1047,16 +1031,17 @@ function showCustomResult(
     )?.custom;
   const custom = read();
   if (!custom?.result) return;
-  new Dialog(
+  crewDialog(
     {
       title: custom.definition.name + " — Result",
       content:
         '<div class="pneuma-crewtools"><div class="custom-activity-result"></div></div>',
       render: (html) => {
-        const content = html[0]?.querySelector<HTMLElement>(
+        const content = html.querySelector<HTMLElement>(
           ".custom-activity-result",
         );
         if (!content) return;
+        const footer = html.querySelector("footer.form-footer");
         let busy = false;
         const refresh = () => {
           const result = read()?.result;
@@ -1066,16 +1051,20 @@ function showCustomResult(
             escape(result.tableTotal) +
             "</strong></p>" +
             customResultHtml(result, true);
-          for (const button of content.querySelectorAll<HTMLButtonElement>(
-            "[data-custom-reward], [data-custom-apply]",
-          ))
+          const apply = content.querySelector<HTMLButtonElement>(
+            "[data-custom-apply]",
+          );
+          footer?.querySelector("[data-custom-apply]")?.remove();
+          if (apply && footer) footer.append(apply);
+          const actions = [
+            ...content.querySelectorAll<HTMLButtonElement>("[data-custom-reward]"),
+          ];
+          if (apply) actions.push(apply);
+          for (const button of actions)
             button.addEventListener("click", () => {
               if (busy) return;
               busy = true;
-              for (const b of content.querySelectorAll<HTMLButtonElement>(
-                "button",
-              ))
-                b.disabled = true;
+              for (const action of actions) action.disabled = true;
               void rollCustomActivity(actorId, cycleId, {
                 deferDice: true,
                 ...(button.dataset.customReward !== undefined
@@ -1099,6 +1088,6 @@ function showCustomResult(
       buttons: { close: { label: "Close" } },
       default: "close",
     },
-    { width: 600, resizable: true },
-  ).render(true);
+    { width: 600, resizable: true, classes: ["pneuma-crew-action-dialog"] },
+  ).render({ force: true });
 }

@@ -21,7 +21,11 @@ if ($dataRoot -ne $expectedRoot) { throw 'Unexpected Foundry data root' }
 $target = [IO.Path]::GetFullPath((Join-Path $dataRoot 'Data/modules/pneuma-crewtools'))
 if ($target -ne "$expectedRoot\Data\modules\pneuma-crewtools") { throw 'Unexpected deployment target' }
 Write-Output "Branch: $branch; Foundry: $major; Target: $target"
-if ($CheckOnly) { return }
+if ($CheckOnly) {
+  node (Join-Path $PSScriptRoot 'check-version.mjs')
+  if ($LASTEXITCODE -ne 0) { throw 'Version check failed' }
+  return
+}
 if ($Deploy -and !$ServerStopped) { throw 'Stop the matching Foundry server and supply -ServerStopped before deployment' }
 Push-Location $repo
 try {
@@ -30,8 +34,9 @@ try {
   node node_modules/vite/bin/vite.js build
   if ($LASTEXITCODE -ne 0) { throw 'Build failed; nothing deployed' }
   $dist = Join-Path $repo 'dist'
-  $built = Get-Content -LiteralPath (Join-Path $dist 'module.json') -Raw | ConvertFrom-Json
-  if ($built.id -ne $manifest.id -or [string]$built.compatibility.minimum -ne $major -or [string]$built.compatibility.maximum -ne $major -or $built.manifest -ne $manifest.manifest) { throw 'Built manifest does not match target' }
+  $sourceHash = (Get-FileHash -LiteralPath (Join-Path $repo 'static/module.json')).Hash
+  $builtHash = (Get-FileHash -LiteralPath (Join-Path $dist 'module.json')).Hash
+  if ($builtHash -ne $sourceHash) { throw 'Built manifest differs from the validated source manifest' }
   if (!$Deploy) { Write-Output 'Build verified. No deployment requested.'; return }
   if (!(Test-Path -LiteralPath (Join-Path $dataRoot 'Data/modules'))) { throw 'Foundry modules directory is unavailable' }
   $backup = $null

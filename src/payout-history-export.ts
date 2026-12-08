@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { getPayoutLedger } from "./payout-ledger";
 import { getDiscordLinks, showDiscordSummary } from "./discord-summary";
 import { historicalDiscordMarkdown } from "./historical-discord";
@@ -14,7 +15,7 @@ export function openPayoutHistoryExport(): void {
     ui.notifications.info("No recorded payouts to export.");
     return;
   }
-  new Dialog({
+  crewDialog({
     title: "Export Payout to Discord",
     content:
       '<p>Choose a recorded payout. Exporting does not apply rewards.</p><label>Recorded payout<select name="payoutRecord" style="width:100%;margin:0.5rem 0 1rem">' +
@@ -41,7 +42,7 @@ export function openPayoutHistoryExport(): void {
         label: "Show Discord Markdown",
         callback: (html) => {
           if (!game.user?.isGM) return;
-          const id = html[0]?.querySelector<HTMLSelectElement>(
+          const id = html.querySelector<HTMLSelectElement>(
             '[name="payoutRecord"]',
           )?.value;
           const record = records.find((record) => record.id === id);
@@ -54,5 +55,5 @@ export function openPayoutHistoryExport(): void {
       cancel: { label: "Cancel" },
     },
     default: "export",
-  }).render(true);
+  }).render({ force: true });
 }

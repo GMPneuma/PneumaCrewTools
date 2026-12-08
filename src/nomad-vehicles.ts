@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { crewImprovementLevel } from "./hq-benefits";
 import { MODULE_ID } from "./constants";
 import { queueAction } from "./action-coordinator";
@@ -269,7 +270,7 @@ export function bindNomadVehicles(
         };
         if (action === "open" && link) {
           const vehicle = game.actors.get(link.actorId);
-          if (vehicle && canView(vehicle)) vehicle.sheet?.render(true);
+          if (vehicle && canView(vehicle)) vehicle.sheet?.render({ force: true });
         } else if (action === "add") {
           const choices = nomadVehicleCandidates(nomadId);
           if (!choices.length) {
@@ -278,7 +279,7 @@ export function bindNomadVehicles(
             );
             return;
           }
-          new Dialog({
+          crewDialog({
             title: "Add Nomad Vehicle",
             content:
               '<label>Vehicle Actor</label><select name="vehicle"><option value="">Choose Actor</option>' +
@@ -298,7 +299,7 @@ export function bindNomadVehicles(
                 label: "Add Vehicle",
                 callback: (html) => {
                   const id =
-                    html[0]?.querySelector<HTMLSelectElement>(
+                    html.querySelector<HTMLSelectElement>(
                       '[name="vehicle"]',
                     )?.value;
                   if (id) run(() => setNomadVehicle(nomadId, index, id));
@@ -307,9 +308,9 @@ export function bindNomadVehicles(
               cancel: { label: "Cancel" },
             },
             default: "cancel",
-          }).render(true);
+          }).render({ force: true });
         } else if (action === "remove" && link) {
-          new Dialog({
+          crewDialog({
             title: "Remove Vehicle",
             content:
               "<p>Remove this roster link? The Actor and spent respec days remain unchanged.</p>",
@@ -321,7 +322,7 @@ export function bindNomadVehicles(
               cancel: { label: "Cancel" },
             },
             default: "cancel",
-          }).render(true);
+          }).render({ force: true });
         } else if (spend && ["day", "fill", "reset"].includes(action ?? "")) {
           run(() =>
             spend(

@@ -34,7 +34,7 @@ cannot receive duplicate rewards or attendance counts through multiple owners.
 | Pending Humanity rolls                        | Stored in the affected character's payout Journal; Actor/roll IDs identify the action. User ID controls delivery and authorization. Completed results remain in the Journal.                   |
 | Headquarters                                  | HQ record IDs and linked container Actor IDs; improvements belong to the HQ. HQ IP remains the agreed shared crew pool.                                                                        |
 | Calendar                                      | Foundry world time; no character or User account is appropriate.                                                                                                                               |
-| Settings and audit authorship                 | World/client preferences and GM User IDs intentionally remain User/world metadata, not character progression.                                                                                  |
+| Settings and audit authorship                 | World/user preferences and GM User IDs intentionally remain User/world metadata, not character progression.                                                                                  |
 
 The source pass covered all User-ID references and Actor collection reads in src,
 plus payout templates, preview generation, Journal renderers and execution paths.

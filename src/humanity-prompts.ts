@@ -99,9 +99,8 @@ export async function clearAllPendingHumanityRolls(): Promise<number> {
 }
 
 export function registerHumanityPromptHandler(): void {
-  Hooks.on("renderChatMessage", (message, html) => {
-    const root = html[0];
-    const button = root?.querySelector<HTMLButtonElement>(
+  Hooks.on("renderChatMessageHTML", (message, html) => {
+    const button = html.querySelector<HTMLButtonElement>(
       "[data-pneuma-crewtools-humanity-roll]",
     );
     if (!button) return;
@@ -137,8 +136,8 @@ export async function createHumanityPrompt(
   const description = escapeHtml(
     prompt.description || "PneumaCrewTools payout",
   );
-  return ChatMessage.create({
-    user: prompt.userId,
+  return foundry.documents.ChatMessage.implementation.create({
+    author: prompt.userId,
     whisper: activityRollRecipients(
       game.actors.get(prompt.actorId),
       prompt.userId,
@@ -208,7 +207,7 @@ async function resolveHumanityLocked(
     );
   const roll =
     prompt.rollTotal === undefined
-      ? await new Roll(prompt.formula).evaluate()
+      ? await new foundry.dice.Roll(prompt.formula).evaluate()
       : { total: prompt.rollTotal };
   const humanity = readHumanity(actor);
   const signed = prompt.reward === "humanityGain" ? roll.total : -roll.total;

@@ -1,0 +1,25 @@
+<div class="standard-form pneuma-window-with-actions pneuma-calendar-holidays">
+  {{#*inline "holidayRow"}}
+    <div class="pneuma-calendar-holiday-row" data-holiday-row>
+      <input type="date" name="date" value="{{date}}" min="0001-01-01" max="9999-12-31" required aria-label="Holiday date">
+      <div class="pneuma-holiday-icon-picker">
+        <i class="fas {{icon}}" data-icon-preview aria-hidden="true"></i>
+        <select name="icon" aria-label="Holiday icon">{{selectOptions @root.icons selected=choice}}</select>
+        <input type="text" name="customIcon" value="{{#if custom}}{{icon}}{{/if}}" placeholder="fa-star" aria-label="Custom Font Awesome icon" required {{#unless custom}}hidden disabled{{/unless}}>
+      </div>
+      <input type="text" name="text" value="{{text}}" placeholder="Holiday name or description" required aria-label="Holiday name or description">
+      <button type="button" data-holiday-remove title="Remove holiday" aria-label="Remove holiday"><i class="fas fa-trash" aria-hidden="true"></i></button>
+    </div>
+  {{/inline}}
+  <div class="pneuma-window-body standard-form">
+    <p class="hint">Set one holiday per campaign date. Choose a suggested icon or enter a solid Font Awesome class such as fa-star.</p>
+    <div class="pneuma-calendar-holiday-rows" data-holiday-rows>
+      {{#each holidays}}{{> holidayRow}}{{/each}}
+    </div>
+    <template data-holiday-template>{{> holidayRow date="" custom=false icon="fa-star" choice="fa-star" text=""}}</template>
+  </div>
+  <footer class="form-footer pneuma-window-actions">
+    <button type="button" data-holiday-add><i class="fas fa-plus" aria-hidden="true"></i> Add Holiday</button>
+    <button type="submit"><i class="fas fa-save" aria-hidden="true"></i> Save Holidays</button>
+  </footer>
+</div>

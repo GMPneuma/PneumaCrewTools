@@ -2,7 +2,7 @@ import { journalWorld } from "./journal-world.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 function fixture() {
   const p = { id: "u1", name: "Player", isGM: false, active: true };
@@ -60,7 +60,7 @@ function fixture() {
         },
       },
     ).outputText;
-    vm.runInNewContext(code, {
+    runInFoundryContext(code, {
       exports,
       require: (path) => load(path.slice(2)),
       game,

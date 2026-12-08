@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { buildCleanupTree } from "./cleanup-tree";
 import { CrewToolsForm } from "./foundry-form";
 import { MODULE_ID } from "./constants";
@@ -60,20 +61,15 @@ export class CleanupSettings extends CrewToolsForm {
   private actorId = "";
   private advancedOpen = false;
   private report?: OperationReport;
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-cleanup",
-      title: "Crew Tools — Data & Cleanup",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/cleanup.hbs`,
-      width: 1020,
-      height: 760,
-      resizable: true,
-      closeOnSubmit: false,
-      scrollY: [".cleanup-records"],
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-cleanup",
+    position: { width: 1020, height: 760 },
+    window: { title: "Crew Tools — Data & Cleanup", resizable: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/cleanup.hbs`, scrollable: [".cleanup-records"] },
+  };
   override getData() {
     if (!this.snapshot) {
       const backup = captureBackup();
@@ -167,9 +163,9 @@ export class CleanupSettings extends CrewToolsForm {
     await super.close();
   }
   protected override async _updateObject(): Promise<void> {}
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (!root) return;
     root
       .querySelectorAll<HTMLDetailsElement>("[data-cleanup-category]")
@@ -186,7 +182,7 @@ export class CleanupSettings extends CrewToolsForm {
       ?.addEventListener("click", () => {
         if (!this.busy) {
           this.snapshot = undefined;
-          this.render(false);
+          this.render();
         }
       });
     root.querySelector("[data-export-all]")?.addEventListener(
@@ -246,12 +242,14 @@ export class CleanupSettings extends CrewToolsForm {
           "click",
           () =>
             void this.run(async () => {
-              const doc = (await fromUuid(button.dataset.openObject!)) as {
-                sheet?: { render(force: boolean): unknown };
+              const doc = (await foundry.utils.fromUuid(
+                button.dataset.openObject!,
+              )) as {
+                sheet?: { render(options: CrewRenderOptions): unknown };
               } | null;
               if (!doc?.sheet)
                 throw new Error("This object is unavailable or has no sheet.");
-              doc.sheet.render(true);
+              doc.sheet.render({ force: true });
             }),
         ),
       );
@@ -286,7 +284,7 @@ export class CleanupSettings extends CrewToolsForm {
     advanced?.addEventListener("toggle", () => {
       if (!this.busy && advanced.open !== this.advancedOpen) {
         this.advancedOpen = advanced.open;
-        this.render(false);
+        this.render();
       }
     });
     root
@@ -295,14 +293,14 @@ export class CleanupSettings extends CrewToolsForm {
         this.resetKind = (event.target as HTMLSelectElement)
           .value as CleanupKind;
         this.report = undefined;
-        this.render(false);
+        this.render();
       });
     root
       .querySelector<HTMLSelectElement>("[data-reset-actor]")
       ?.addEventListener("change", (event) => {
         this.actorId = (event.target as HTMLSelectElement).value;
         this.report = undefined;
-        this.render(false);
+        this.render();
       });
     root
       .querySelector("[data-reset-review]")
@@ -326,7 +324,7 @@ export class CleanupSettings extends CrewToolsForm {
     } finally {
       this.snapshot = undefined;
       this.busy = false;
-      this.render(false);
+      this.render();
     }
   }
   private async cleanMissingUser(userId: string): Promise<void> {
@@ -423,7 +421,7 @@ function confirmAction(
   label: string,
 ): Promise<boolean> {
   return new Promise((resolve) =>
-    new Dialog({
+    crewDialog({
       title,
       content,
       buttons: {
@@ -432,7 +430,7 @@ function confirmAction(
       },
       default: "cancel",
       close: () => resolve(false),
-    }).render(true),
+    }).render({ force: true }),
   );
 }
 export function registerCleanupSettings(): void {

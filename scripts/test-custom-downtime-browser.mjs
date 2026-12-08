@@ -1,3 +1,4 @@
+import { installDialogFixture } from "./support/dialog-v2-fixture.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -45,6 +46,7 @@ try {
       fs.readFileSync("src/styles/pneuma-crewtools.css", "utf8") +
       "body{font:14px Arial}button{font:inherit}",
   });
+  await installDialogFixture(page);
   await page.evaluate(
     ({ code, template, resultModules }) => {
       window.calls = [];
@@ -120,7 +122,7 @@ try {
         "./custom-result-view",
       ).customResultHtml;
       const exports = {};
-      new Function("exports", "require", code)(exports, () => common);
+      new Function("exports", "require", code)(exports, (key) => key === "./crew-dialog" ? { crewDialog: window.crewDialog } : common);
       document.querySelector("main").innerHTML = Handlebars.compile(template)({
         customLatestResult: "Latest result should be hidden",
         hasActor: true,
@@ -159,7 +161,7 @@ try {
         ],
       });
       const form = new exports.DowntimeForm();
-      form.activateListeners([document.querySelector("main")]);
+      form.activateListeners(document.querySelector("main"));
       document.querySelector('[data-downtime-section="other"]').open = true;
     },
     { code, template, resultModules },

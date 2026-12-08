@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 
 function load(name, globals, deps) {
@@ -19,7 +19,7 @@ function load(name, globals, deps) {
       },
     },
   ).outputText;
-  vm.runInNewContext(code, {
+  runInFoundryContext(code, {
     exports,
     require: (key) =>
       key in overrides
@@ -1204,7 +1204,8 @@ function mockHustle(f, role = "Tech", earnings = [100, 200, 500]) {
         results: [
           {
             id: "result2",
-            text: "A client hires you to repair their cyberdeck. No payout tags needed.",
+            name: "Cyberdeck repair",
+            description: "A client hires you to repair their cyberdeck. No payout tags needed.",
             getFlag: () => ({ roll: 2, activity: "Work <test>", earnings }),
           },
         ],
@@ -1254,7 +1255,7 @@ test("hustle spends seven allocated days and pays current role rank to the same 
   assert.equal(event.hustleReward.rank, 5);
   assert.equal(
     event.hustleReward.resultText,
-    "A client hires you to repair their cyberdeck. No payout tags needed.",
+    "Cyberdeck repair\nA client hires you to repair their cyberdeck. No payout tags needed.",
   );
   const view = load("downtime-journal-view", {}, {});
   assert.match(
@@ -1573,18 +1574,12 @@ test("Downtime stays open across repeated submissions and still permits manual c
   f.game.user = f.p1;
   const form = new f.api.DowntimeForm();
   for (let i = 0; i < 2; i++) {
-    await form._onSubmit(
-      {},
-      {
-        preventClose: false,
-        updateData: {
-          actorId: f.p1.character.id,
-          days: 1,
-          kind: "spend",
-          reason: "Errands",
-        },
-      },
-    );
+    await form.submit({
+      actorId: f.p1.character.id,
+      days: 1,
+      kind: "spend",
+      reason: "Errands",
+    });
     await f.process();
     f.game.user = f.p1;
     assert.equal(form.closeCalls, 0);
@@ -1597,9 +1592,9 @@ test("Downtime serializes simultaneous refreshes from allocation hooks", async (
   const f = fixture();
   const form = new f.api.DowntimeForm();
   await Promise.all([
-    form._render(false),
-    form._render(false),
-    form._render(false),
+    form.render(),
+    form.render(),
+    form.render(),
   ]);
   assert.equal(form.maxRenders, 1);
   assert.equal(form.renderCount, 2);
@@ -1779,7 +1774,7 @@ test("TECH Cancel requires confirmation; keeping or closing preserves progress a
         : null,
   };
   const form = new f.api.DowntimeForm();
-  form.activateListeners([root]);
+  form.activateListeners(root);
   for (const choice of ["keep", "close", "cancelProject"]) {
     click();
     const dialog = f.dialogs.at(-1);
@@ -1932,7 +1927,7 @@ test("seventh patient allocation leaves recovery ready inline without opening a 
         : null,
   };
   const form = new f.api.DowntimeForm();
-  form.activateListeners([root]);
+  form.activateListeners(root);
   click();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(f.dialogs.length, 0);
@@ -1948,7 +1943,7 @@ test("downtime locks column width while retaining resized height across characte
   await f.award(3);
   f.game.user = f.p1;
   const form = new f.api.DowntimeForm();
-  assert.equal(f.api.DowntimeForm.defaultOptions.resizable, true);
+  assert.equal(f.api.DowntimeForm.DEFAULT_OPTIONS.window.resizable, true);
   assert.equal(form.getData().hasRoleAreas, true);
   form.setPosition({ width: 800, height: 420, left: 30, top: 40 });
   assert.equal(form.position.width, 640);
@@ -2401,7 +2396,7 @@ test("inline patient setup preserves choices and starts free PC therapy without 
     querySelectorAll: (q) => (q === "[data-medical-action]" ? [button] : []),
     querySelector: (q) => fields[q.match(/name="([^"]+)"/)?.[1]] ?? null,
   };
-  form.activateListeners([root]);
+  form.activateListeners(root);
   handlers.patientType({ target: { value: "addiction" } });
   handlers.patientPC({ target: { checked: true } });
   handlers.patientAddiction({ target: { value: "Synthcoke" } });
@@ -2482,15 +2477,15 @@ test("Downtime loads medical compendiums only when displaying a Medtech", async 
   ];
   const form = new f.api.DowntimeForm();
   form.selectedActorId = "tech1";
-  await form._render(false);
+  await form.render();
   assert.equal(reads, 0);
   f.p1.character.items.push({
     type: "role",
     name: "Medtech",
     system: { rank: 1, mainRoleAbility: "Medicine" },
   });
-  await form._render(false);
-  await form._render(false);
+  await form.render();
+  await form.render();
   assert.equal(reads, 1);
 });
 
@@ -2588,11 +2583,11 @@ test("downtime section fold state survives redraws", () => {
     querySelectorAll: (selector) =>
       selector === "[data-downtime-section]" ? [part] : [],
   });
-  form.activateListeners([root(first)]);
+  form.activateListeners(root(first));
   first.open = false;
   first.toggle();
   const second = section();
-  form.activateListeners([root(second)]);
+  form.activateListeners(root(second));
   assert.equal(second.open, false);
 });
 
@@ -2891,7 +2886,7 @@ for (const [level, amount] of [
           results: [
             {
               id: "result" + roll,
-              text: "Job " + roll,
+              description: "Job " + roll,
               getFlag: () => ({ roll, activity: "Job " + roll, earnings }),
             },
           ],

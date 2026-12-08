@@ -8,42 +8,10 @@ import { getIndex } from "./downtime-store";
 import { storedDowntimeBalance } from "./downtime-records";
 import { openPlayerHub, waitingPayoutCount } from "./payout-inbox";
 import { addPlayerSettingsGear } from "./player-settings";
+import { updateHudPopupLayout } from "./hud-shortcuts";
 
 let ready = false;
 let mapButton: HTMLButtonElement | undefined;
-let observedHud: HTMLElement | null = null;
-let mapAnchor: ResizeObserver | undefined;
-let mapPositionFrame = 0;
-function scheduleSceneList(): void {
-  if (!mapPositionFrame) mapPositionFrame = requestAnimationFrame(() => { mapPositionFrame = 0; positionSceneList(); });
-}
-
-function positionSceneList(): void {
-  const hud = document.getElementById("pneuma-crewtools-calendar");
-  if (!hud) return;
-  const bounds = hud.getBoundingClientRect();
-  const controls = document.getElementById("controls");
-  const buttons = Array.from(
-    controls?.querySelectorAll(".scene-control, .control-tool") ?? [],
-  )
-    .map((button) => button.getBoundingClientRect())
-    .filter((rect) => rect.width && rect.height);
-  const edge = buttons.length
-    ? Math.max(...buttons.map((rect) => rect.right))
-    : controls?.getBoundingClientRect().right;
-  const set = (name: string, value: string) => {
-    if (document.body.style.getPropertyValue(name) !== value) document.body.style.setProperty(name, value);
-  };
-  set(
-    "--pneuma-map-left",
-    Math.max(bounds.left, edge ? edge + 8 : 0) + "px",
-  );
-  set(
-    "--pneuma-native-map-left",
-    bounds.right + 8 + "px",
-  );
-  set("--pneuma-map-top", bounds.bottom + 4 + "px");
-}
 
 function closeSceneList(): void {
   mapButton?.setAttribute("aria-expanded", "false");
@@ -72,15 +40,6 @@ function button(
 export function refreshCrewHud(): void {
   if (!ready) return;
   const root = document.getElementById("pneuma-crewtools-calendar");
-  if (root !== observedHud) {
-    mapAnchor?.disconnect();
-    observedHud = root;
-    if (root) {
-      mapAnchor ??= new ResizeObserver(scheduleSceneList);
-      mapAnchor.observe(root);
-      positionSceneList();
-    }
-  }
   if (root) addPlayerSettingsGear(root);
   if (!root || !showHudShortcuts()) {
     mapButton = undefined;
@@ -106,24 +65,23 @@ export function refreshCrewHud(): void {
     mapButton = undefined;
   } else if (!mapButton || mapButton.parentElement !== row) {
     mapButton = button("maps", "fas fa-map", () => {
-      const open = mapButton!.getAttribute("aria-expanded") !== "true";
-      mapButton!.setAttribute("aria-expanded", String(open));
-      if (open) {
-        document.dispatchEvent(new Event("pneumaCrewMapOpened"));
-        positionSceneList();
-        void ui.navigation?.expand();
+      const navigation = ui.nav;
+      if (!navigation) return;
+      if (mapButton?.getAttribute("aria-expanded") === "true") {
+        closeSceneList();
+        return;
       }
+      document.dispatchEvent(new Event("pneumaCrewMapOpened"));
+      updateHudPopupLayout();
+      mapButton?.setAttribute("aria-expanded", "true");
+      if (!navigation.expanded) navigation.toggleExpanded(true);
     });
     mapButton.title = "Scene navigation";
     mapButton.setAttribute("aria-label", mapButton.title);
-    mapButton.setAttribute("aria-controls", "scene-list");
+    mapButton.setAttribute("aria-controls", "scene-navigation");
     closeSceneList();
     row.append(mapButton);
   }
-  if (mapButton)
-    mapButton.dataset.layout = String(
-      game.settings.get(MODULE_ID, "mapListLayout"),
-    );
   const hub = row.querySelector<HTMLButtonElement>('[data-hud-action="hub"]')!;
   const crew = game.user?.isGM ? "crew " : "";
   const payouts = waitingPayoutCount();
@@ -164,49 +122,26 @@ export function refreshCrewHud(): void {
 
 export function registerCrewHud(): void {
   document.addEventListener("pneumaCrewBiomonitorOpened", closeSceneList);
+  document.addEventListener("pneumaCrewWeatherOpened", closeSceneList);
   game.settings.register(MODULE_ID, "replaceMapControl", {
     name: "Replace Foundry Map Control Button",
-    hint: "Show scene navigation in the Crew HUD. Turn off to use Foundry’s own control beside the HUD.",
-    scope: "client",
+    hint: "Use the Crew HUD button to open Foundry's scene navigation beside the HUD.",
+    scope: "user",
     config: true,
     type: Boolean,
     default: true,
     onChange: refreshCrewHud,
   });
-  game.settings.register(MODULE_ID, "mapListLayout", {
-    name: "Crew HUD Map List Layout",
-    hint: "Arrangement of scenes when Crew Tools replaces the map control.",
-    scope: "client",
-    config: true,
-    type: String,
-    default: "normal",
-    choices: { normal: "Normal (horizontal)", vertical: "Vertical" },
-    onChange: refreshCrewHud,
-  });
-  Hooks.on("renderSceneControls", scheduleSceneList);
-  window.addEventListener("resize", scheduleSceneList);
-  document.addEventListener("contextmenu", (event) => {
-    if (mapButton?.getAttribute("aria-expanded") !== "true") return;
-    const scene = event.target instanceof Element && event.target.closest<HTMLElement>("#navigation #scene-list .scene");
-    if (!scene) return;
-    const bounds = scene.getBoundingClientRect();
-    scene.style.setProperty("--pneuma-menu-left", bounds.left + "px");
-    scene.style.setProperty("--pneuma-menu-edge", bounds.bottom + "px");
-    scene.style.setProperty("--pneuma-menu-above", bounds.top + "px");
-    scene.toggleAttribute("data-pneuma-menu-up", bounds.top > innerHeight - bounds.bottom);
-  }, true);
   document.addEventListener("pointerdown", (event) => {
     if (
       event.target instanceof Element &&
-      !event.target.closest('#navigation, [data-hud-action="maps"]')
-    )
+      !event.target.closest('#scene-navigation, #context-menu, [data-hud-action="maps"]')
+    ) {
       closeSceneList();
+    }
   });
   document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      mapButton?.getAttribute("aria-expanded") === "true"
-    ) {
+    if (event.key === "Escape" && mapButton?.getAttribute("aria-expanded") === "true") {
       closeSceneList();
       mapButton.focus();
     }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 import { journalWorld } from "./journal-world.mjs";
 
@@ -11,6 +11,7 @@ function fixture() {
   const owner = { id: "owner", name: "Owner", isGM: false };
   const stranger = { id: "stranger", name: "Stranger", isGM: false };
   const updates = [];
+  const hooks = new Map();
   const actor = {
     id: "actor",
     name: "Character",
@@ -69,7 +70,7 @@ function fixture() {
     game,
     ...journalWorld(game),
     foundry: { utils: { randomID: () => "id" + ++seq } },
-    Hooks: { on() {} },
+    Hooks: { on: (event, handler) => hooks.set(event, handler) },
     Dialog: class {},
     FormApplication: class {},
     ui: { notifications: { error() {}, info() {}, warn() {} } },
@@ -128,7 +129,7 @@ function fixture() {
         },
       },
     ).outputText;
-    vm.runInNewContext(code, {
+    runInFoundryContext(code, {
       exports,
       require: (k) => stub[k] ?? load(k.slice(2)),
       structuredClone,
@@ -190,8 +191,35 @@ function fixture() {
       },
     ],
   };
-  return { game, gm, owner, stranger, actor, updates, load, plan };
+  return { game, gm, owner, stranger, actor, updates, load, plan, hooks };
 }
+
+test("Humanity chat buttons bind to the v13 element for the prompt owner", async () => {
+  const f = fixture();
+  const api = f.load("humanity-prompts");
+  const prompt = api.createPendingHumanityRoll(f.plan.humanityPrompts[0], "payout");
+  await f.load("journal-records").saveActorPayoutRecords(f.actor, "humanity", [prompt]);
+  f.game.actors.get = (id) => f.game.actors.find((actor) => actor.id === id);
+  api.registerHumanityPromptHandler();
+  const render = f.hooks.get("renderChatMessageHTML");
+  assert.equal(typeof render, "function");
+  const message = { getFlag: () => ({ actorId: f.actor.id, id: prompt.id }) };
+  const callbacks = [];
+  const element = {
+    querySelector(selector) {
+      assert.equal(selector, "[data-pneuma-crewtools-humanity-roll]");
+      return this.button;
+    },
+  };
+  f.game.user = f.stranger;
+  element.button = { addEventListener: () => assert.fail("Unauthorized button bound") };
+  render(message, element);
+  assert.equal(element.button.disabled, true);
+  f.game.user = f.owner;
+  element.button = { addEventListener: (event) => callbacks.push(event) };
+  render(message, element);
+  assert.deepEqual(callbacks, ["click"]);
+});
 
 test("money-only payout rollback preserves intervening IP, Humanity and native ledgers", async () => {
   const f = fixture();

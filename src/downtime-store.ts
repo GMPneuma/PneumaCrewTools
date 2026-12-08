@@ -9,13 +9,14 @@ import {
   saveCharacterState,
   ensureCharacterPages,
 } from "./downtime-records";
-import { isActorExcluded } from "./actor-policy";
+import { excludedActorIds, isActorExcluded } from "./actor-policy";
 import { MODULE_ID } from "./constants";
 import {
   validateDowntime,
   downtimeBalance,
   hustleDays,
   emptyDowntime,
+  type DowntimeAccount,
   type DowntimeState,
 } from "./downtime-model";
 import { syncUpgradeStorage, storageActor } from "./upgrade-storage";
@@ -60,10 +61,32 @@ export function actorLedger(
   actorId: string,
   index = getIndex(),
 ): FoundryJournalPage | undefined {
-  const account = index.accounts.find((a) => a.actorId === actorId);
+  return boundLedger(index.accounts.find((a) => a.actorId === actorId));
+}
+
+function boundLedger(
+  account?: DowntimeAccount,
+): FoundryJournalPage | undefined {
   return Array.from(
     game.journal.get(account?.characterJournalId ?? "")?.pages ?? [],
   ).find((p) => p.getFlag?.(MODULE_ID, "kind") === "actorLedger");
+}
+
+function readCharacterHistory(actorId: string, page?: FoundryJournalPage) {
+  const stored = page?.getFlag?.(MODULE_ID, FLAG) as DowntimeState | undefined;
+  if (!stored) return;
+  const history = { ...stored, activities: activityRecords(actorId) };
+  validateDowntime(history);
+  if (
+    history.accounts.length !== 1 ||
+    history.accounts[0]?.actorId !== actorId ||
+    history.events.some((event) => event.actorId !== actorId) ||
+    history.activities.some((record) => record.actorId !== actorId)
+  )
+    throw new Error(
+      "Character downtime Journal contains another Actor's records.",
+    );
+  return history;
 }
 
 // Individual actions select their account before any history is read.
@@ -74,27 +97,10 @@ export function getDowntime(actorId?: string): DowntimeState {
   state.events = [];
   state.activities = [];
   for (const account of state.accounts) {
-    const stored = actorLedger(account.actorId, state)?.getFlag?.(
-      MODULE_ID,
-      FLAG,
-    ) as DowntimeState | undefined;
-    if (!stored) continue;
-    const combined = {
-      ...stored,
-      activities: activityRecords(account.actorId),
-    };
-    validateDowntime(combined);
-    if (
-      stored.accounts.length !== 1 ||
-      stored.accounts[0]?.actorId !== account.actorId ||
-      stored.events.some((e) => e.actorId !== account.actorId) ||
-      combined.activities.some((r) => r.actorId !== account.actorId)
-    )
-      throw new Error(
-        "Character downtime Journal contains another Actor's records.",
-      );
-    state.events.push(...structuredClone(combined.events));
-    state.activities.push(...structuredClone(combined.activities));
+    const history = readCharacterHistory(account.actorId, boundLedger(account));
+    if (!history) continue;
+    state.events.push(...structuredClone(history.events));
+    state.activities.push(...history.activities);
   }
   return state;
 }
@@ -103,7 +109,7 @@ export function getDowntime(actorId?: string): DowntimeState {
 export const escape = (value: unknown): string => recordEscape(String(value));
 
 export function actorLink(actorId: string, savedName?: string): string {
-  const actor = Array.from(game.actors).find((a) => a.id === actorId);
+  const actor = game.actors.get(actorId);
   const name =
     actor?.name ??
     savedName ??
@@ -115,9 +121,8 @@ export function actorLink(actorId: string, savedName?: string): string {
 export function ledgerHtml(
   state: DowntimeState,
   overrides: Record<string, unknown> = {},
+  page = state.accounts[0] ? actorLedger(state.accounts[0].actorId) : undefined,
 ): string {
-  const account = state.accounts[0],
-    page = account ? actorLedger(account.actorId) : undefined;
   const flag = (key: string) =>
     Object.hasOwn(overrides, key)
       ? overrides[key]
@@ -230,13 +235,16 @@ export async function folder(
   );
   return (
     existing ??
-    Folder.create({ name, type: "JournalEntry", folder: parent, sorting: "a" })
+    foundry.documents.Folder.implementation.create({ name, type: "JournalEntry", folder: parent, sorting: "a" })
   );
 }
 
-export function playerCharacter(actor: FoundryActor): boolean {
+export function playerCharacter(
+  actor: FoundryActor,
+  excluded = excludedActorIds(),
+): boolean {
   return (
-    !isActorExcluded(actor.id) &&
+    !excluded.has(actor.id) &&
     actor.type === "character" &&
     Array.from(game.users).some(
       (user) => !user.isGM && actor.testUserPermission(user, "OWNER"),
@@ -266,7 +274,7 @@ export async function ensureDowntime(
         data,
       ]);
     else {
-      const journal = await JournalEntry.create({
+      const journal = await foundry.documents.JournalEntry.implementation.create({
         name: "Downtime Directory",
         folder: technicalFolder.id,
         ownership: { default: 2 },
@@ -290,30 +298,31 @@ export async function ensureDowntime(
     });
   if (page?.name !== "Directory") await page!.update({ name: "Directory" });
   const state = getIndex();
-  let changed = false;
-  for (const actor of Array.from(game.actors).filter(
-    (a) =>
-      !isActorExcluded(a.id) &&
-      a.type === "character" &&
-      (!maintenanceActorIds || maintenanceActorIds.includes(a.id)) &&
-      (requiredActorIds.includes(a.id) ||
-        state.accounts.some((account) => account.actorId === a.id)),
-  )) {
-    let account = state.accounts.find((a) => a.actorId === actor.id);
+  const roster = Array.from(game.actors);
+  // A target's teammate assignment can live in an untargeted character's Journal.
+  const excluded = excludedActorIds(roster);
+  const targets = maintenanceActorIds && new Set(maintenanceActorIds);
+  const candidates = targets
+    ? Array.from(targets, (id) => game.actors.get(id)).filter(
+        (actor): actor is FoundryActor => !!actor,
+      )
+    : roster;
+  const required = new Set(requiredActorIds);
+  const accounts = new Map(
+    state.accounts.map((account) => [account.actorId, account]),
+  );
+  for (const actor of candidates) {
+    if (actor.type !== "character" || excluded.has(actor.id)) continue;
+    let account = accounts.get(actor.id);
     if (!account) {
+      if (!required.has(actor.id)) continue;
       account = { actorId: actor.id, name: actor.name, characterJournalId: "" };
+      accounts.set(actor.id, account);
       state.accounts.push(account);
-      changed = true;
     }
-    if (account.name !== actor.name) {
-      account.name = actor.name;
-      changed = true;
-    }
+    account.name = actor.name;
     const journal = await ensureActorPayoutJournal(actor);
-    if (account.characterJournalId !== journal.id) {
-      account.characterJournalId = journal.id;
-      changed = true;
-    }
+    account.characterJournalId = journal.id;
     const data: DowntimeState = {
       version: 1,
       period: state.period,
@@ -323,39 +332,41 @@ export async function ensureDowntime(
     await ensureCharacterPages(actor, data, ledgerHtml(data));
   }
 
-  // Persist bindings before resolving each character ledger. No legacy events are imported.
-  if (changed)
-    await ledgerPage()!.update({
-      [`flags.${MODULE_ID}.${FLAG}`]: { ...state, events: [] },
-    });
+  validateDowntime(state);
   // Prepare project references for TECHs, Netrunners and characters eligible to repair.
-  for (const actor of Array.from(game.actors))
+  for (const actor of candidates)
     if (
-      (!maintenanceActorIds || maintenanceActorIds.includes(actor.id)) &&
-      playerCharacter(actor) &&
+      playerCharacter(actor, excluded) &&
       (techRole(actor) || isNetrunner(actor) || techSkills(actor).length > 0)
     )
       await storageActor(actor);
   await syncUpgradeStorage(maintenanceActorIds);
-  // Only write accounts whose identity changed; ordinary Actor resource updates never run setup.
-  if (changed) await save(getDowntime());
-  else await saveDirectory(state);
-  // Re-render existing pages after a presentation update without changing their records.
-  for (const account of getDowntime().accounts.filter(
-    (a) => !maintenanceActorIds || maintenanceActorIds.includes(a.actorId),
-  )) {
-    const page = actorLedger(account.actorId);
-    const state = page?.getFlag?.(MODULE_ID, FLAG) as DowntimeState | undefined;
-    if (page && state) {
-      const text = ledgerHtml(state);
-      const balance = downtimeBalance(state, account.actorId);
-      const hustle = hustleDays(state, account.actorId);
+  const selectedAccounts = targets
+    ? Array.from(targets, (id) => accounts.get(id)).filter(
+        (account): account is DowntimeAccount => !!account,
+      )
+    : state.accounts;
+  for (const account of selectedAccounts) {
+    const page = boundLedger(account);
+    const history = readCharacterHistory(account.actorId, page);
+    if (page && history) {
+      const storedAccount = history.accounts[0]!;
+      const identityChanged =
+        storedAccount.name !== account.name ||
+        storedAccount.characterJournalId !== account.characterJournalId;
+      const text = ledgerHtml(history, {}, page);
+      const balance = downtimeBalance(history, account.actorId);
+      const hustle = hustleDays(history, account.actorId);
       if (
+        identityChanged ||
         page.text?.content !== text ||
         page.getFlag?.(MODULE_ID, "downtimeBalance") !== balance ||
         page.getFlag?.(MODULE_ID, "hustleDays") !== hustle
       )
         await page.update({
+          ...(identityChanged
+            ? { [`flags.${MODULE_ID}.${FLAG}.accounts`]: [account] }
+            : {}),
           "text.content": text,
           ["flags." + MODULE_ID + ".downtimeBalance"]: balance,
           ["flags." + MODULE_ID + ".hustleDays"]: hustle,
@@ -363,11 +374,15 @@ export async function ensureDowntime(
     }
     const activities = activityPage(account.actorId);
     if (activities) {
-      const text = activityHtml(activityRecords(account.actorId));
+      const text = activityHtml(
+        history?.activities ?? activityRecords(account.actorId),
+      );
       if (activities.text?.content !== text)
         await activities.update({ "text.content": text });
     }
   }
+  // Publish the new bindings after the selected ledgers have been validated and refreshed.
+  await saveDirectory({ ...state, accounts: selectedAccounts });
 }
 
 export function ownedCharacter(actorId: string): FoundryActor {

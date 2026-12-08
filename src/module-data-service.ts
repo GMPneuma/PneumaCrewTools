@@ -15,7 +15,7 @@ import {
   type ModuleBackup,
 } from "./module-data-model";
 
-// Native v12 document APIs are isolated here; backup files never receive a live Document.
+// Backup files use serialized data only.
 interface DataDocument {
   _source?: JsonObject;
   flags?: JsonObject;
@@ -24,7 +24,7 @@ interface DataDocument {
   pages?: Iterable<DataDocument>;
   items?: Iterable<DataDocument>;
   results?: Iterable<DataDocument>;
-  sheet?: { render(force: boolean, options?: object): unknown };
+  sheet?: { render(options?: CrewRenderOptions & { pageId?: string }): unknown };
   toObject(): JsonObject;
   update(data: JsonObject, options?: JsonObject): Promise<unknown>;
   createEmbeddedDocuments(
@@ -291,7 +291,7 @@ export async function applyCleanup(
 export function openJournal(id: string, pageId?: string): void {
   documents("journal")
     .find((j) => j.id === id)
-    ?.sheet?.render(true, { pageId });
+    ?.sheet?.render({ force: true, pageId });
 }
 export function inspectEntries(backup: ModuleBackup) {
   const actors = new Set(documents("actor").map((a) => a.id)),

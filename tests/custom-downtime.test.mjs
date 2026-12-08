@@ -1,3 +1,4 @@
+import { foundryGlobals } from "./support/foundry-v13.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -118,7 +119,7 @@ function fixture() {
           target: ts.ScriptTarget.ES2022,
         },
       }).outputText,
-      {
+      foundryGlobals({
         exports: out,
         require: (key) => stubs[key] ?? load(key.slice(2)),
         structuredClone,
@@ -151,7 +152,7 @@ function fixture() {
             return this;
           }
         },
-      },
+      }),
     );
     return out;
   };
@@ -169,7 +170,7 @@ function fixture() {
     reserve: (days) => (reserved = days),
     failAt: (n) => (failWrite = n),
     failActor: (value) => (failActor = value),
-    table: (text, visible = true) => {
+    table: (result, visible = true) => {
       game.tables = [
         {
           id: "t",
@@ -177,7 +178,7 @@ function fixture() {
           results: [
             {
               id: "r",
-              text,
+              ...(typeof result === "string" ? { description: result } : result),
               range: [1, 6],
               weight: 6,
               getFlag: () => undefined,
@@ -185,9 +186,9 @@ function fixture() {
           ],
           name: "Results",
           testUserPermission: () => visible,
-          roll: async () => {
+          async roll() {
             draws++;
-            return { roll: { total: 4 }, results: [{ id: "r", text }] };
+            return { roll: { total: 4 }, results: this.results };
           },
         },
       ];
@@ -262,9 +263,11 @@ test("invalid progress, reserved days, permissions and failed writes spend no do
 });
 test("table payout applies all four resources and retained result retries never pay twice", async () => {
   const f = fixture();
-  f.table(
-    "Success [Money](25) [Humanity](2d6) [Hitpoints](-1d5) [Reputation](-1)",
-  );
+  f.table({
+    name: "Success",
+    description:
+      "<p>Found paid work.</p><p>[Money](25) [Humanity](2d6) [Hitpoints](-1d5) [Reputation](-1)</p>",
+  });
   await f.definition(2, "t");
   f.game.user.isGM = false;
   await f.api.spendCustomActivity("a", "d", "", 1);
@@ -284,6 +287,7 @@ test("table payout applies all four resources and retained result retries never 
   assert.equal(f.actor.system.derivedStats.hp.value, 15);
   assert.equal(f.actor.system.reputation.value, 1);
   assert.match(f.api.customActivityView("a", 10).latestResult, /Success/);
+  assert.match(f.api.customActivityView("a", 10).latestResult, /Found paid work/);
 });
 test("actor failure and insufficient funds preserve rolled result for retry", async () => {
   const f = fixture();

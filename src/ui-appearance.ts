@@ -5,21 +5,21 @@ const UI_COLORS = [
   {
     key: "calendarFontColor",
     name: "Appearance: Calendar Font Color",
-    hint: "Date display text color on this device. Default: Biomonitor blue (#b8efeb).",
+    hint: "Date display text color for your user. Default: Biomonitor blue (#b8efeb).",
     variable: "--pneuma-calendar-font-color",
     default: "#b8efeb",
   },
   {
     key: "hudIconColor",
     name: "Appearance: HUD Icon Color",
-    hint: "Shortcut icon color when nothing is waiting, on this device.",
+    hint: "Shortcut icon color when nothing is waiting.",
     variable: "--pneuma-hud-icon-color",
     default: "#86aaa8",
   },
   {
     key: "hudAttentionColor",
     name: "Appearance: HUD Attention Color",
-    hint: "Shortcut icon color for waiting payouts and unspent downtime, on this device.",
+    hint: "Shortcut icon color for waiting payouts and unspent downtime.",
     variable: "--pneuma-hud-attention-color",
     default: "#ffc36a",
   },
@@ -54,31 +54,20 @@ export function registerUiAppearance(): void {
     game.settings.register(MODULE_ID, color.key, {
       name: color.name,
       hint: color.hint,
-      scope: "client",
+      scope: "user",
       config: true,
-      type: String,
+      type: new foundry.data.fields.ColorField(),
       default: color.default,
       onChange: () => applyUiAppearance(),
     });
   }
   Hooks.on(
     "renderSettingsConfig",
-    (_app: unknown, html: FoundryHtml | HTMLElement) => {
-      const root = html instanceof HTMLElement ? html : html[0];
-      if (!root) return;
-      for (const color of UI_COLORS) {
-        const input = root?.querySelector<HTMLInputElement>(
-          `input[name="${MODULE_ID}.${color.key}"]`,
-        );
-        if (!input) continue;
-        const value = validColor(input.value, color.default);
-        input.type = "color";
-        input.value = value;
-      }
+    (_app, root) => {
       const lastColor = UI_COLORS[UI_COLORS.length - 1]!;
       const lastRow = root
-        ?.querySelector<HTMLInputElement>(
-          `input[name="${MODULE_ID}.${lastColor.key}"]`,
+        .querySelector(
+          `[name="${MODULE_ID}.${lastColor.key}"]`,
         )
         ?.closest(".form-group");
       if (!lastRow || root.querySelector("[data-reset-hud-colors]")) return;
@@ -87,7 +76,7 @@ export function registerUiAppearance(): void {
       reset.dataset.resetHudColors = "";
       reset.textContent = "Reset HUD Colors to Defaults";
       reset.title =
-        "Reset all three HUD colors on this device and apply immediately.";
+        "Reset all three HUD colors for your user and apply immediately.";
       reset.addEventListener("click", async () => {
         reset.disabled = true;
         try {

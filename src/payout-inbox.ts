@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { showCyberpsychosisSummary } from "./hub-cyberpsychosis";
 import { netrunnerPanel, bindNetrunner } from "./netrunner-panel";
 import {
@@ -103,7 +104,7 @@ export function registerPayoutInboxSettings(): void {
     clearTimeout(refreshTimer);
     refreshTimer = setTimeout(() => {
       // Document updates refresh data without raising the Hub over the active window.
-      if (payoutInbox?.rendered) payoutInbox.render(false, { focus: false });
+      if (payoutInbox?.rendered) payoutInbox.render({ focus: false });
     }, 50);
   };
   Hooks.on("updateActor", (actor, changes) => {
@@ -164,7 +165,7 @@ export function registerPayoutInboxSettings(): void {
 
 export function openPlayerHub(): void {
   if (!payoutInbox?.rendered) payoutInbox = new PlayerHub();
-  payoutInbox.render(true);
+  payoutInbox.render({ force: true });
 }
 
 // HUD attention is specifically for payouts awaiting acknowledgment.
@@ -255,20 +256,15 @@ export class PlayerHub extends CrewToolsForm {
   #pharma = new PharmaTransferPanel();
   #gmActionsEnabled = false;
 
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: `${MODULE_ID}-inbox`,
-      classes: [...(super.defaultOptions.classes ?? []), MODULE_ID],
-      title: "Crew Tools Player Hub",
-      template: `modules/${MODULE_ID}/templates/payout-inbox.hbs`,
-      width: 650,
-      height: "auto",
-      resizable: true,
-      closeOnSubmit: false,
-      scrollY: [".window-content"],
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: `${MODULE_ID}-inbox`,
+    position: { width: 650, height: "auto" },
+    window: { title: "Crew Tools Player Hub", resizable: true },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/payout-inbox.hbs`, scrollable: [""] },
+  };
 
   override getData(): InboxData {
     const isGM = Boolean(game.user?.isGM);
@@ -302,9 +298,9 @@ export class PlayerHub extends CrewToolsForm {
     };
   }
 
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    const root = html[0];
+    const root = html;
     if (!root) return;
     // Capture the selected Actor for roster dialogs even if the Hub later switches characters.
     const nomadId = this.#displayedActorId ?? "";
@@ -312,10 +308,10 @@ export class PlayerHub extends CrewToolsForm {
     bindNomadVehicles(
       root,
       () => nomadId,
-      () => this.render(false, { focus: false }),
+      () => this.render({ focus: false }),
     );
     bindTeammates(root, this.#displayedActorId ?? "", () =>
-      this.render(false, { focus: false }),
+      this.render({ focus: false }),
     );
     root
       .querySelector<HTMLSelectElement>("[data-hub-actor]")
@@ -323,7 +319,7 @@ export class PlayerHub extends CrewToolsForm {
         this.#selectedActorId = (
           event.currentTarget as HTMLSelectElement
         ).value;
-        this.render(true);
+        this.render({ force: true });
       });
     // Use the system sheet's ledger entry point without opening the character sheet.
     root
@@ -361,7 +357,7 @@ export class PlayerHub extends CrewToolsForm {
     const pharmaPanel = root.querySelector<HTMLElement>(
       "[data-hub-pharma-panel]",
     );
-    if (pharmaPanel) this.#pharma.bind(pharmaPanel, () => this.render(false));
+    if (pharmaPanel) this.#pharma.bind(pharmaPanel, () => this.render());
     root
       .querySelector("[data-hub-rent]")
       ?.addEventListener("click", () =>
@@ -417,7 +413,7 @@ export class PlayerHub extends CrewToolsForm {
         const actorId = getHubStatus(this.#selectedActorId).actorId;
         const journal = actorPayoutJournal(actorId);
         const page = recordPage(journal, "factionReputation");
-        if (page) journal?.sheet?.render(true, { pageId: page.id });
+        if (page) journal?.sheet?.render({ force: true, pageId: page.id });
         else
           ui.notifications.info(
             "No faction reputation recorded for this character.",
@@ -492,7 +488,7 @@ export class PlayerHub extends CrewToolsForm {
       ui.notifications.info(
         `${result.prompt.actorName} Humanity: ${result.previousHumanity} → ${result.newHumanity}`,
       );
-      this.render(true);
+      this.render({ force: true });
     } catch (error) {
       button.disabled = false;
       ui.notifications.error(
@@ -515,7 +511,7 @@ export class PlayerHub extends CrewToolsForm {
     }
     await acknowledgePayout(user, acknowledgmentId, button.dataset.actorId);
     ui.notifications.info("Payout acknowledged.");
-    this.render(true);
+    this.render({ force: true });
   }
 
   async #acknowledgeAll(): Promise<void> {
@@ -535,7 +531,7 @@ export class PlayerHub extends CrewToolsForm {
           ? `${count} payout acknowledgment${count === 1 ? "" : "s"} recorded.`
           : "There are no payouts awaiting acknowledgment.",
       );
-      this.render(true);
+      this.render({ force: true });
     } catch (error) {
       ui.notifications.error(
         error instanceof Error ? error.message : String(error),
@@ -572,7 +568,7 @@ export class PlayerHub extends CrewToolsForm {
       );
     if (!rolls.length)
       ui.notifications.info("There are no pending Humanity rolls.");
-    this.render(true);
+    this.render({ force: true });
   }
 
   async #cancelAllRolls(): Promise<void> {
@@ -594,7 +590,7 @@ export class PlayerHub extends CrewToolsForm {
           ? `${count} pending Humanity roll${count === 1 ? "" : "s"} cancelled.`
           : "There are no pending Humanity rolls.",
       );
-      this.render(true);
+      this.render({ force: true });
     } catch (error) {
       ui.notifications.error(
         error instanceof Error ? error.message : String(error),
@@ -627,7 +623,7 @@ function confirmCancelAllRolls(): Promise<boolean> {
       answered = true;
       resolve(value);
     };
-    new Dialog({
+    crewDialog({
       title: "Cancel all pending Humanity rolls?",
       content:
         "<p>This permanently removes every pending Humanity roll without changing any Actor's Humanity.</p>",
@@ -641,7 +637,7 @@ function confirmCancelAllRolls(): Promise<boolean> {
       },
       default: "keep",
       close: () => answer(false),
-    }).render(true);
+    }).render({ force: true });
   });
 }
 

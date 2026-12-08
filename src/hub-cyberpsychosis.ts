@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 // These are Cyberpunk RED roleplaying states, derived from current Humanity.
 export const HARE_TRAITS = [
   "Grandiose sense of self",
@@ -37,7 +38,7 @@ export function cyberpsychosisState(actor?: FoundryActor) {
 export function showCyberpsychosisSummary(actor?: FoundryActor): void {
   const state = cyberpsychosisState(actor);
   if (!state) return;
-  new Dialog(
+  crewDialog(
     {
       title: "Cyberpsychosis — EMP " + state.emp,
       content:
@@ -54,5 +55,5 @@ export function showCyberpsychosisSummary(actor?: FoundryActor): void {
       default: "close",
     },
     { width: 440 },
-  ).render(true);
+  ).render({ force: true });
 }

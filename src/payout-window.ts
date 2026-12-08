@@ -94,20 +94,24 @@ export class PayoutWindow extends CrewToolsForm {
   #submitting = false;
   #droppedItems = new Map<string, PayoutItem>();
 
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: `${MODULE_ID}-window`,
-      classes: [...(super.defaultOptions.classes ?? []), MODULE_ID],
-      title: "PneumaCrewTools",
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: `${MODULE_ID}-window`,
+    position: { width: 900, height: 760 },
+    window: { title: "PneumaCrewTools", resizable: true },
+  };
+
+  static override PARTS = {
+    content: {
       template: `modules/${MODULE_ID}/templates/payout-window.hbs`,
-      width: 900,
-      height: 760,
-      resizable: true,
-      closeOnSubmit: false,
-      submitOnChange: false,
-    };
-  }
+      scrollable: [
+        ".payout-session-column",
+        ".participant-list",
+        ".reward-layout",
+        ".preview-section",
+        ".preview-individual",
+      ],
+    },
+  };
 
   override getData(): PayoutWindowData {
     const accounts = discoverPlayerAccounts();
@@ -125,10 +129,10 @@ export class PayoutWindow extends CrewToolsForm {
     };
   }
 
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
 
-    const root = html[0];
+    const root = html;
     if (!root) return;
     root
       .querySelector<HTMLButtonElement>("[data-expire-downtime]")
@@ -553,7 +557,7 @@ export class PayoutWindow extends CrewToolsForm {
       const uuid = typeof dropData.uuid === "string" ? dropData.uuid : "";
       if (dropData.type !== "Item" || !uuid)
         throw new Error("Drop a Foundry Item document here.");
-      const document = await fromUuid(uuid);
+      const document = await foundry.utils.fromUuid(uuid);
       if (!this.#isFoundryItem(document))
         throw new Error("The dropped Item document could not be loaded.");
       const items = await this.#flattenPayoutItems(document, uuid);
@@ -713,7 +717,7 @@ export class PayoutWindow extends CrewToolsForm {
     }
 
     for (const uuid of new Set(candidates)) {
-      const document = await fromUuid(uuid).catch(() => null);
+      const document = await foundry.utils.fromUuid(uuid).catch(() => null);
       if (this.#isFoundryItem(document)) return { document, uuid };
     }
     return null;
@@ -1556,7 +1560,7 @@ export class PayoutWindow extends CrewToolsForm {
       ui.notifications.warn("That Actor could not be found.");
       return;
     }
-    actor.sheet?.render(true);
+    actor.sheet?.render({ force: true });
   }
 
   #actorLinkList(actors: HTMLInputElement[]): Node[] {

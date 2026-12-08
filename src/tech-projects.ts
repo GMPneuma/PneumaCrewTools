@@ -239,7 +239,7 @@ export async function processTechRequest(
     const data = input!;
     let source: FoundryItem | undefined;
     if (data.mode !== "invention") {
-      source = (await fromUuid(data.sourceUuid ?? "")) as
+      source = (await foundry.utils.fromUuid(data.sourceUuid ?? "")) as
         FoundryItem | undefined;
       if (!source || source.documentName !== "Item")
         throw new Error("Drop a native Item onto the project.");
@@ -383,7 +383,7 @@ export async function processTechRequest(
     } else if (event.kind !== "techCancel") {
       let template: FoundryItem | undefined;
       if (project.fabricationUuid) {
-        template = (await fromUuid(project.fabricationUuid)) as
+        template = (await foundry.utils.fromUuid(project.fabricationUuid)) as
           FoundryItem | undefined;
         if (
           !template ||
@@ -433,7 +433,7 @@ export async function processTechRequest(
   if (mutation) await ctx.attempt(null);
   if (event.techCheck || event.techDelivery) {
     try {
-      await ChatMessage.create({
+      await foundry.documents.ChatMessage.implementation.create({
         speaker: { actor: actor.id, alias: actor.name },
         whisper: activityRollRecipients(actor),
         content: rollCard({

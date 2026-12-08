@@ -31,7 +31,7 @@ export async function recordFolder(privateGM = false): Promise<string> {
     );
   const crew =
     find("CrewTools", null) ??
-    (await Folder.create({
+    (await foundry.documents.Folder.implementation.create({
       name: "CrewTools",
       type: "JournalEntry",
       folder: null,
@@ -39,7 +39,7 @@ export async function recordFolder(privateGM = false): Promise<string> {
   if (!privateGM) return crew.id;
   return (
     find("CrewTools-GM", crew.id) ??
-    (await Folder.create({
+    (await foundry.documents.Folder.implementation.create({
       name: "CrewTools-GM",
       type: "JournalEntry",
       folder: crew.id,
@@ -72,7 +72,7 @@ export async function ensureRecordJournal(
   ]);
   const folder = await recordFolder(audience === "gm");
   if (!journal)
-    journal = await JournalEntry.create({
+    journal = await foundry.documents.JournalEntry.implementation.create({
       name,
       folder,
       ownership,

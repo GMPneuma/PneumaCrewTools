@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import "./scripts/check-version.mjs";
 
 export default defineConfig({
   publicDir: "static",

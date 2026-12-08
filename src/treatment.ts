@@ -1,6 +1,8 @@
+import { crewDialog } from "./crew-dialog";
 import { recordEscape as esc } from "./journal-format";
 import { medtechRole } from "./medtech-system";
 import { MODULE_ID } from "./constants";
+import { publishCprRoll, type CprChatRoll } from "./cpr-roll-chat";
 
 export interface TreatmentChoice {
   name: string;
@@ -15,19 +17,6 @@ interface PatientToken {
   actor?: { hasPlayerOwner?: boolean };
   isVisible?: boolean;
 }
-type NativeRoll = NonNullable<
-  ReturnType<NonNullable<FoundryItem["createRoll"]>>
-> & {
-  rollTitle: string;
-  rollCard: string;
-  luck?: number;
-  criticalCard?: boolean;
-  wasCritical(): boolean;
-};
-type NativeItem = FoundryItem & {
-  confirmRoll?(roll: NativeRoll): Promise<NativeRoll>;
-};
-
 // Read every supported skill DV from the native injury, including QuickFix-only cures.
 export function injuryTreatmentChoices(injury: FoundryItem): TreatmentChoice[] {
   const system = injury.system as Record<string, Record<string, unknown>>;
@@ -64,10 +53,10 @@ function nativeChoice(actor: FoundryActor, choice: TreatmentChoice) {
         item.name.trim().toLowerCase() === choice.skill.toLowerCase(),
     );
     return item
-      ? { item: item as NativeItem, type: "skill", title: item.name }
+      ? { item, type: "skill", title: item.name }
       : undefined;
   }
-  const item = medtechRole(actor) as NativeItem | undefined;
+  const item = medtechRole(actor);
   const ability = (
     item?.system as { abilities?: { name: string; hasRoll?: boolean }[] }
   )?.abilities?.find((a) => a.hasRoll && a.name === "Surgery Skill");
@@ -97,7 +86,7 @@ export async function rollTreatment(
     native.type,
     actor,
     native.options,
-  ) as NativeRoll;
+  ) as CprChatRoll;
   roll.rollTitle = `${choice.stage} — ${choice.name} — ${choice.skill} DV${choice.dv}`;
   if (
     !(await roll.handleRollDialog(
@@ -122,14 +111,10 @@ export async function rollTreatment(
   await roll.roll();
   if (!Number.isFinite(roll.resultTotal))
     throw new Error("The treatment roll returned no total.");
-  roll.criticalCard = roll.wasCritical();
-  const html = await renderTemplate(roll.rollCard, roll);
   const content =
-    html +
     `<section class="crewtools-treatment-result"><p>${esc(actor.name)} → Treatment → ${esc(patient.name)}</p><p><strong>${roll.resultTotal > choice.dv ? "Success" : "Fail"}</strong> · ${roll.resultTotal} vs DV${choice.dv}</p></section>`;
-  const data = {
+  await publishCprRoll(actor, native.item, roll, {
     content,
-    speaker: { actor: actor.id, alias: actor.name },
     flags: {
       [MODULE_ID]: {
         treatment: {
@@ -141,12 +126,7 @@ export async function rollTreatment(
         },
       },
     },
-  };
-  ChatMessage.applyRollMode(
-    data,
-    String(game.settings.get("core", "rollMode") ?? "publicroll"),
-  );
-  await ChatMessage.create(data);
+  });
 }
 
 export function treatmentHtml(
@@ -224,13 +204,13 @@ export async function openTreatment(actorId: string): Promise<void> {
       ? targets[0]!.document.uuid
       : "";
   let busy = false;
-  new Dialog(
+  crewDialog(
     {
       title: "Treatment — " + actor.name,
       content: treatmentHtml(injuries, patients, selected),
       buttons: {},
       render: (html) => {
-        const root = html[0]!;
+        const root = html;
         const patientSelect = root.querySelector<HTMLSelectElement>(
           "[data-treatment-patient]",
         )!;
@@ -321,5 +301,5 @@ export async function openTreatment(actorId: string): Promise<void> {
       },
     },
     { width: 720, classes: ["pneuma-crewtools", "crewtools-treatment"] },
-  ).render(true);
+  ).render({ force: true });
 }

@@ -43,10 +43,10 @@ export async function deckAction(
   );
   if (!item) throw new Error("Cyberdeck no longer exists in this inventory.");
   if (action === "open") {
-    item.sheet?.render(true);
+    item.sheet?.render({ force: true });
     return;
   }
-  // CPR v12 handlers enforce the single-equipped-deck rule and update installed Items together.
+  // CPR's sheet handlers enforce the equipment and installed-item rules.
   if (action === "equip") {
     const sheet = actor.sheet as unknown as {
       _cycleEquipState?: (event: Event) => void;

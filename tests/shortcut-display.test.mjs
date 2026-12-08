@@ -8,7 +8,8 @@ function fixture() {
     early = false,
     config,
     initialized = 0,
-    removed = 0;
+    removed = 0,
+    pending = false;
   const hooks = new Map(),
     cache = new Map();
   const game = {
@@ -28,7 +29,7 @@ function fixture() {
     "gm-dashboard": { openDashboard() {} },
     "payout-window": { PayoutWindow: class {} },
     "payout-inbox": {
-      hasInboxItemsForCurrentUser: () => false,
+      hasInboxItemsForCurrentUser: () => pending,
       openPlayerHub() {},
       waitingPayoutCount: () => {
         throw Error("hidden HUD read status");
@@ -39,6 +40,7 @@ function fixture() {
     "actor-policy": {},
     "downtime-store": {},
     "downtime-records": {},
+    "player-settings": { addPlayerSettingsGear() {} },
   };
   function load(name) {
     if (deps[name]) return deps[name];
@@ -59,7 +61,12 @@ function fixture() {
         Hooks: { on: (name, fn) => hooks.set(name, fn) },
         ui: {
           controls: {
-            initialize() {
+            controls: {
+              tokens: {
+                tools: { "pneuma-crewtools-inbox": { visible: true } },
+              },
+            },
+            render() {
               initialized++;
             },
           },
@@ -99,12 +106,13 @@ function fixture() {
     early: (value) => {
       early = value;
     },
+    setPending: (value) => { pending = value; },
     config: () => config,
     initialized: () => initialized,
     removed: () => removed,
   };
 }
-test("Shortcut preference is client-scoped, defaults safely before init, and refreshes both surfaces", () => {
+test("Shortcut preference is user-scoped, defaults safely before init, and refreshes both surfaces", () => {
   const f = fixture(),
     api = f.load("shortcut-display");
   f.early(true);
@@ -112,7 +120,7 @@ test("Shortcut preference is client-scoped, defaults safely before init, and ref
   f.early(false);
   let refreshes = 0;
   api.registerShortcutDisplay(() => refreshes++);
-  assert.equal(f.config().scope, "client");
+  assert.equal(f.config().scope, "user");
   assert.equal(f.config().default, "both");
   for (const [mode, hud, token] of [
     ["both", true, true],
@@ -130,23 +138,33 @@ test("Shortcut preference is client-scoped, defaults safely before init, and ref
 test("Token shortcut switching preserves native tools and GM permissions without duplicate entries", () => {
   const f = fixture();
   f.load("window-controls").registerPayoutWindowControl();
-  const native = { name: "select" },
-    controls = [{ name: "token", tools: [native] }];
+  const native = { name: "select" };
+  const tools = { select: native };
+  const controls = { tokens: { name: "tokens", tools } };
   const rebuild = f.hooks.get("getSceneControlButtons");
   rebuild(controls);
-  assert.equal(controls[0].tools.length, 2);
+  assert.equal(Object.keys(tools).length, 2);
+  const order = tools["pneuma-crewtools-inbox"].order;
+  assert.match(tools["pneuma-crewtools-inbox"].icon, /pneuma-crewtools-player-hub-icon/);
+  assert.doesNotMatch(tools["pneuma-crewtools-inbox"].icon, /pneuma-crewtools-inbox-pending/);
+  f.setPending(true);
   rebuild(controls);
-  assert.equal(controls[0].tools.length, 2);
+  assert.match(tools["pneuma-crewtools-inbox"].icon, /pneuma-crewtools-inbox-pending/);
+  assert.equal(Object.keys(tools).length, 2);
+  assert.equal(tools["pneuma-crewtools-inbox"].order, order);
   f.setMode("hud");
   rebuild(controls);
-  assert.deepEqual(controls[0].tools, [native]);
+  assert.equal(tools.select, native);
+  assert.equal(tools["pneuma-crewtools-inbox"].visible, false);
   f.setMode("token");
   f.game.user.isGM = true;
   rebuild(controls);
-  assert.equal(controls[0].tools.length, 3);
+  assert.equal(Object.keys(tools).length, 3);
+  assert.match(tools["pneuma-crewtools"].icon, /pneuma-crewtools-gm-dashboard-icon/);
+  assert.equal(tools["pneuma-crewtools-inbox"].visible, true);
   f.game.user.isGM = false;
   rebuild(controls);
-  assert.equal(controls[0].tools.length, 2);
+  assert.equal(Object.keys(tools).length, 2);
 });
 test("Token-only mode removes HUD shortcuts without reading status or removing the calendar", () => {
   const f = fixture();

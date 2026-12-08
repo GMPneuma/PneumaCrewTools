@@ -11,7 +11,7 @@ export async function syncUpgradeStorage(
       (actorIds && !actorIds.includes(actorId))
     )
       continue;
-    const owner = Array.from(game.actors).find((a) => a.id === actorId);
+    const owner = game.actors.get(actorId);
     const ownership = Object.fromEntries([
       ["default", 0],
       ...Array.from(game.users)
@@ -41,7 +41,7 @@ export async function storageActor(owner: FoundryActor): Promise<FoundryActor> {
     (f) => f.type === "Actor" && f.name === "CrewTools" && !f.folder,
   );
   if (!folder)
-    folder = await Folder.create({
+    folder = await foundry.documents.Folder.implementation.create({
       name: "CrewTools",
       type: "Actor",
       folder: null,
@@ -55,13 +55,13 @@ export async function storageActor(owner: FoundryActor): Promise<FoundryActor> {
         f.folder?.id === folder!.id,
     )
   )
-    await Folder.create({
+    await foundry.documents.Folder.implementation.create({
       name: "CrewTools-GM",
       type: "Actor",
       folder: folder.id,
       sorting: "a",
     });
-  return Actor.create({
+  return foundry.documents.Actor.implementation.create({
     name: "Upgrade Projects — " + owner.name,
     type: "container",
     folder: folder.id,

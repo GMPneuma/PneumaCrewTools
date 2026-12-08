@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
+import { runInFoundryContext } from "./support/foundry-v13.mjs";
 import ts from "typescript";
 
 function fixture() {
@@ -56,7 +56,7 @@ function fixture() {
       },
     },
   };
-  vm.runInNewContext(
+  runInFoundryContext(
     ts.transpileModule(fs.readFileSync("src/cleanup-settings.ts", "utf8"), {
       compilerOptions: {
         module: ts.ModuleKind.CommonJS,
@@ -80,15 +80,13 @@ function fixture() {
     },
   );
   const app = new exports.CleanupSettings();
-  app.activateListeners([
-    {
+  app.activateListeners({
       querySelectorAll: () => [],
       querySelector: (selector) =>
         selector === "[data-cleanup-refresh]"
           ? { addEventListener: (_event, fn) => (callbacks.refresh = fn) }
           : null,
-    },
-  ]);
+    });
   return {
     app,
     callbacks,

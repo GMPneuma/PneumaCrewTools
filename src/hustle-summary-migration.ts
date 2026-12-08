@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants";
+import { recordEscape } from "./journal-format";
 
 // Fingerprints identify untouched pre-summary defaults without retaining their text.
 const LEGACY_ROWS: Record<string, string[]> = {
@@ -89,41 +90,63 @@ export async function updateHustleSummaries(
   role: string,
   defaults: {
     results: {
-      text: string;
-      flags: Record<string, { hustle: { activity: string } }>;
+      name: string;
+      description: string;
     }[];
   },
 ): Promise<void> {
-  if (table.getFlag(MODULE_ID, "hustleSummaryVersion") === 1) return;
+  const needsSummary = table.getFlag(MODULE_ID, "hustleSummaryVersion") !== 1;
   const updates: Record<string, unknown>[] = [];
   for (const result of table.results ?? []) {
+    if (
+      !result.id ||
+      result.name ||
+      result.type !== "text"
+    )
+      continue;
     const stored = result.getFlag(MODULE_ID, "hustle") as
       { activity?: string; earnings?: number[]; roll?: number } | undefined;
-    if (!stored || !Number.isInteger(stored.roll) || !result.id) continue;
-    const index = stored.roll! - 1;
-    const expected = LEGACY_ROWS[role]?.[index];
-    if (!expected) continue;
-    const fingerprint = rowFingerprint(
-      JSON.stringify([
-        result.text,
-        stored.activity,
-        stored.earnings,
-        result.range,
-        stored.roll,
-      ]),
-    );
-    if (fingerprint !== expected) continue;
-    const replacement = defaults.results[index]!;
+    if (!stored || typeof stored.roll !== "number" || !Number.isInteger(stored.roll))
+      continue;
+    const index = stored.roll - 1;
+    const replacement = defaults.results[index];
+    if (!replacement) continue;
+    // Core migrates v12 text into description and leaves the result name empty.
+    const description = result.description;
+    const activityHtml = recordEscape(replacement.name);
+    // Foundry's HTML sanitizer can serialize quotes as literal text in a paragraph.
+    const sanitizedActivityHtml = activityHtml
+      .replaceAll("&#39;", "'")
+      .replaceAll("&quot;", '"');
+    const isCurrentSummary =
+      description === `<p>${activityHtml}</p>${replacement.description}` ||
+      description === `<p>${sanitizedActivityHtml}</p>${replacement.description}`;
+    const isOldSummary =
+      needsSummary &&
+      rowFingerprint(
+        JSON.stringify([
+          description,
+          stored.activity,
+          stored.earnings,
+          result.range,
+          stored.roll,
+        ]),
+      ) === LEGACY_ROWS[role]?.[index];
+    if (!isCurrentSummary && !isOldSummary) continue;
     updates.push({
       _id: result.id,
-      text: replacement.text,
-      ["flags." + MODULE_ID + ".hustle.activity"]:
-        replacement.flags[MODULE_ID]!.hustle.activity,
+      type: "text",
+      name: replacement.name,
+      description: replacement.description,
+      ...(isOldSummary && {
+        ["flags." + MODULE_ID + ".hustle.activity"]: replacement.name,
+      }),
     });
   }
   if (updates.length)
     await table.updateEmbeddedDocuments("TableResult", updates);
-  await table.update({ ["flags." + MODULE_ID + ".hustleSummaryVersion"]: 1 });
+  if (needsSummary)
+    await table.update({ ["flags." + MODULE_ID + ".hustleSummaryVersion"]: 1 });
 }
 
 // Matching fingerprints only; works on HTTP-hosted Foundry without Web Crypto.

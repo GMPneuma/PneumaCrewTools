@@ -362,8 +362,8 @@ async function postOffer(t: PharmaTransfer) {
         target.testUserPermission(u, "OWNER"),
     )
     .map((u) => u.id);
-  await ChatMessage.create({
-    user: game.user!.id,
+  await foundry.documents.ChatMessage.implementation.create({
+    author: game.user!.id,
     speaker: { actor: source.id, alias: source.name },
     whisper,
     flags: { [MODULE_ID]: { pharmaOffer: t } },
@@ -451,8 +451,8 @@ async function postResponse(
   t: PharmaTransfer,
   choice: PharmaChoice,
 ) {
-  await ChatMessage.create({
-    user: game.user!.id,
+  await foundry.documents.ChatMessage.implementation.create({
+    author: game.user!.id,
     speaker: { actor: target.id, alias: target.name },
     whisper: Array.from(game.users)
       .filter(
@@ -689,14 +689,14 @@ export function registerPharmaTransfers(): void {
         ui.notifications.error(String(e)),
       );
   });
-  Hooks.on("renderChatMessage", (message, html) => {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
     const offer = message.getFlag(MODULE_ID, "pharmaOffer") as
       PharmaTransfer | undefined;
     if (!offer) return;
     const buttons = Array.from(
-      html[0]?.querySelectorAll<HTMLButtonElement>(
+      html.querySelectorAll<HTMLButtonElement>(
         "[data-pharma-choice], [data-crew-action]",
-      ) ?? [],
+      ),
     ).filter((button) => {
       if (button.dataset.crewAction)
         button.dataset.pharmaChoice = button.dataset.crewAction;
@@ -705,7 +705,7 @@ export function registerPharmaTransfers(): void {
       button.remove();
       return false;
     });
-    if (!offer || !buttons?.length) return;
+    if (!buttons.length) return;
     const target = game.actors.get(offer.targetId);
     const canAccept =
       !!target && !!game.user && target.testUserPermission(game.user, "OWNER");
@@ -752,7 +752,7 @@ export function registerPharmaTransfers(): void {
       const label = document.createElement("p");
       label.textContent =
         existing?.status ?? (answered === "reject" ? "Rejected" : "Consumed");
-      html[0]?.querySelector(".crewtools-pharma-offer")?.append(label);
+      html.querySelector(".crewtools-pharma-offer")?.append(label);
     }
   });
 }

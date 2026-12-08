@@ -82,7 +82,7 @@ try {
     css +
     "</style>";
   await page.setContent(
-    base + '<main class="app pneuma-crewtools">' + render(data) + "</main>",
+    base + '<form class="app pneuma-crewtools">' + render(data) + "</form>",
   );
   assert.equal(await page.locator("form").count(), 1);
   assert.equal(await page.locator("[data-remove-improvement]").count(), 1);
@@ -124,7 +124,7 @@ try {
   data.canManage = false;
   data.hq.improvements[0].canManage = false;
   await page.setContent(
-    base + '<main class="app pneuma-crewtools">' + render(data) + "</main>",
+    base + '<form class="app pneuma-crewtools">' + render(data) + "</form>",
   );
   assert.equal(
     await page

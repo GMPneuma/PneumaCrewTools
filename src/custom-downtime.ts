@@ -365,7 +365,7 @@ export function rollCustomActivity(
       >["rewards"] = [];
       const texts: string[] = [];
       for (const result of draw.results) {
-        const text = tableResultText(result.text);
+        const text = tableResultText(result);
         const specifications = draw.payoutEnabled
           ? parseCustomRewards(text)
           : [];
@@ -376,7 +376,7 @@ export function rollCustomActivity(
           const amount = reward.formula.includes("d")
             ? options.deferDice
               ? null
-              : (await new Roll(reward.formula).evaluate()).total
+              : (await new foundry.dice.Roll(reward.formula).evaluate()).total
             : Number(reward.formula);
           if (amount !== null && !Number.isSafeInteger(amount))
             throw new Error("Invalid payout roll total.");
@@ -417,7 +417,7 @@ export function rollCustomActivity(
       if (!Number.isSafeInteger(options.rewardIndex) || !reward)
         throw new Error("Choose a payout from this saved result.");
       if (reward.amount === null) {
-        const amount = (await new Roll(reward.formula).evaluate()).total;
+        const amount = (await new foundry.dice.Roll(reward.formula).evaluate()).total;
         if (!Number.isSafeInteger(amount))
           throw new Error("Invalid payout roll total.");
         reward.amount = amount;

@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { openPayoutHistoryExport } from "./payout-history-export";
 import {
   openPayoutRecovery,
@@ -25,37 +26,17 @@ import {
 } from "./headquarters";
 import { coalesceRefresh, isCrewPage } from "./ui-refresh";
 
-// Only close adjustment dialogs after validation and persistence succeed.
-class AdjustmentDialog extends Dialog {
-  private saving = false;
-  override async submit(button: DialogButtonConfig): Promise<void> {
-    if (this.saving) return;
-    this.saving = true;
-    try {
-      await button.callback?.(this.element);
-      await this.close();
-    } catch (error) {
-      report(error);
-    } finally {
-      this.saving = false;
-    }
-  }
-}
-
 // Reuse the inbox's pending records and guarded GM controls, rather than maintaining another queue.
 export class GMDashboard extends PlayerHub {
   private busy = false;
   constructor(private readonly openPayout: () => void) {
     super();
   }
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-gm-dashboard",
-      title: "Crew Tools GM Dashboard",
-      height: 680,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-gm-dashboard",
+    position: { height: 680 },
+    window: { title: "Crew Tools GM Dashboard" },
+  };
   override getData() {
     if (!game.user?.isGM) throw new Error("Only a GM can open this dashboard.");
     return {
@@ -67,9 +48,9 @@ export class GMDashboard extends PlayerHub {
       ).length,
     };
   }
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    html[0]
+    html
       ?.querySelectorAll<HTMLButtonElement>("[data-gm-dashboard-action]")
       .forEach((button) => {
         button.addEventListener("click", () => void this.act(button));
@@ -93,7 +74,7 @@ export class GMDashboard extends PlayerHub {
             actors.length === 1
               ? actors[0]!.id
               : await new Promise<string | null>((resolve) => {
-                  new Dialog({
+                  crewDialog({
                     title: "Choose TECH Blocker to Review",
                     content: `<label>Character<select name="actorId">${actors.map((actor) => `<option value="${escape(actor.id)}">${escape(actor.name)}</option>`).join("")}</select></label>`,
                     buttons: {
@@ -101,7 +82,7 @@ export class GMDashboard extends PlayerHub {
                         label: "Review",
                         callback: (html) =>
                           resolve(
-                            html[0]?.querySelector<HTMLSelectElement>(
+                            html.querySelector<HTMLSelectElement>(
                               '[name="actorId"]',
                             )?.value ?? null,
                           ),
@@ -113,10 +94,10 @@ export class GMDashboard extends PlayerHub {
                     },
                     default: "cancel",
                     close: () => resolve(null),
-                  }).render(true);
+                  }).render({ force: true });
                 });
           if (actorId) await reviewInterruptedTechAttempt(actorId);
-          this.render(false);
+          this.render();
           break;
         }
         case "payoutRecovery":
@@ -130,7 +111,7 @@ export class GMDashboard extends PlayerHub {
             amount: number;
             reason: string;
           } | null>((resolve) => {
-            new AdjustmentDialog({
+            crewDialog({
               title: "Adjust Player Downtime",
               content:
                 '<div class="pneuma-crewtools crew-downtime-adjustment"><label class="crew-adjustment-field">Character<select name="actorId">' +
@@ -145,12 +126,10 @@ export class GMDashboard extends PlayerHub {
                   )
                   .join("") +
                 '</select></label><div class="crew-adjustment-balance"><span>Current downtime</span><strong data-current-days aria-live="polite"></strong></div><label class="crew-adjustment-field">Adjust days by<input type="number" name="adjustment" step="1" value="0" aria-describedby="crew-adjustment-hint"></label><p id="crew-adjustment-hint" class="notes">Positive adds days; negative removes days.</p><label class="crew-adjustment-field">Reason<input type="text" name="reason" required maxlength="500" placeholder="Reason for this adjustment"></label></div>',
+              onError: report,
               render: (html) => {
-                const root = html[0];
+                const root = html;
                 // Scope spacing to this dialog without changing other native dialogs.
-                root
-                  ?.closest(".app")
-                  ?.classList.add("crew-downtime-adjustment-dialog");
                 const select =
                   root?.querySelector<HTMLSelectElement>('[name="actorId"]');
                 const refresh = () => {
@@ -172,10 +151,11 @@ export class GMDashboard extends PlayerHub {
                 refresh();
               },
               buttons: {
+                cancel: { label: "Cancel", callback: () => resolve(null) },
                 apply: {
                   label: "Apply Adjustment",
                   callback: async (html) => {
-                    const root = html[0];
+                    const root = html;
                     const adjustment = {
                       actorId:
                         root?.querySelector<HTMLSelectElement>(
@@ -198,11 +178,10 @@ export class GMDashboard extends PlayerHub {
                     resolve(adjustment);
                   },
                 },
-                cancel: { label: "Cancel", callback: () => resolve(null) },
               },
               default: "apply",
               close: () => resolve(null),
-            }).render(true);
+            }).render({ force: true });
           });
           if (adjustment) {
             ui.notifications.info(
@@ -217,7 +196,7 @@ export class GMDashboard extends PlayerHub {
             amount: number;
             reason: string;
           } | null>((resolve) => {
-            new AdjustmentDialog({
+            crewDialog({
               title: "Adjust Shared HQ IP",
               content: `<div class="pneuma-crewtools hq-ip-adjustment">
                 <div class="hq-ip-balance"><span>Shared HQ IP</span><strong>${headquartersIp().toLocaleString("en-US")}</strong></div>
@@ -229,21 +208,20 @@ export class GMDashboard extends PlayerHub {
                   <input id="crew-hq-ip-reason" type="text" name="ipReason" required maxlength="200" placeholder="What is this adjustment for?">
                 </div>
               </div>`,
-              render: (html: FoundryHtml) => {
-                html[0]?.closest(".app")?.classList.add("crew-hq-ip-dialog");
-              },
+              onError: report,
               buttons: {
+                cancel: { label: "Cancel", callback: () => resolve(null) },
                 apply: {
                   label: "Apply Adjustment",
-                  callback: async (html: FoundryHtml) => {
+                  callback: async (html: HTMLElement) => {
                     const adjustment = {
                       amount: Number(
-                        html[0]?.querySelector<HTMLInputElement>(
+                        html.querySelector<HTMLInputElement>(
                           '[name="ipAdjustment"]',
                         )?.value,
                       ),
                       reason:
-                        html[0]?.querySelector<HTMLInputElement>(
+                        html.querySelector<HTMLInputElement>(
                           '[name="ipReason"]',
                         )?.value ?? "",
                     };
@@ -254,11 +232,10 @@ export class GMDashboard extends PlayerHub {
                     resolve(adjustment);
                   },
                 },
-                cancel: { label: "Cancel", callback: () => resolve(null) },
               },
               default: "apply",
               close: () => resolve(null),
-            }).render(true);
+            }).render({ force: true });
           });
 
           break;
@@ -269,7 +246,7 @@ export class GMDashboard extends PlayerHub {
         case "rent": {
           // Leave rent records unchanged unless the GM explicitly confirms.
           const confirmed = await new Promise<boolean>((resolve) => {
-            new Dialog({
+            crewDialog({
               title: "Mark Rent Due",
               content:
                 "<p>Mark rent and lifestyle due for the current campaign month? This adds amounts due for eligible characters and headquarters; it does not deduct money.</p>",
@@ -282,7 +259,7 @@ export class GMDashboard extends PlayerHub {
               },
               default: "cancel",
               close: () => resolve(false),
-            }).render(true);
+            }).render({ force: true });
           });
           if (confirmed)
             ui.notifications.info(
@@ -332,7 +309,7 @@ export function openDashboard(openPayout: () => void): void {
   if (!listening) {
     listening = true;
     const refresh = coalesceRefresh(() => {
-      if (dashboard?.rendered) dashboard.render(false);
+      if (dashboard?.rendered) dashboard.render();
     });
     const refreshPage = (page: FoundryJournalPage) => {
       if (dashboard?.rendered && isCrewPage(page)) refresh();
@@ -346,5 +323,5 @@ export function openDashboard(openPayout: () => void): void {
     });
   }
   if (!dashboard?.rendered) dashboard = new GMDashboard(openPayout);
-  dashboard.render(true);
+  dashboard.render({ force: true });
 }

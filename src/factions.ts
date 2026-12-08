@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { MODULE_ID } from "./constants";
 import { CrewToolsForm } from "./foundry-form";
 import { createUniqueId } from "./id";
@@ -94,7 +95,7 @@ export async function addFaction(name: string): Promise<Faction> {
 export function promptNewFaction(): Promise<Faction | null> {
   return new Promise((resolve) => {
     let submitted = false;
-    new Dialog({
+    crewDialog({
       title: "Add Faction",
       content:
         '<form><div class="form-group"><label>Faction name</label><input name="factionName" type="text" maxlength="80" autofocus></div></form>',
@@ -104,7 +105,7 @@ export function promptNewFaction(): Promise<Faction | null> {
           callback: (html) => {
             submitted = true;
             void addFaction(
-              html[0]?.querySelector<HTMLInputElement>('[name="factionName"]')
+              html.querySelector<HTMLInputElement>('[name="factionName"]')
                 ?.value ?? "",
             )
               .then(resolve)
@@ -120,43 +121,40 @@ export function promptNewFaction(): Promise<Faction | null> {
       close: () => {
         if (!submitted) resolve(null);
       },
-    }).render(true);
+    }).render({ force: true });
   });
 }
 class FactionSettings extends CrewToolsForm {
-  static override get defaultOptions(): ApplicationOptions {
-    return {
-      ...super.defaultOptions,
-      id: MODULE_ID + "-factions",
-      title: "Faction Reputation",
-      classes: [MODULE_ID],
-      template: `modules/${MODULE_ID}/templates/factions.hbs`,
-      width: 480,
-      height: "auto",
-      closeOnSubmit: false,
-    };
-  }
+  static override DEFAULT_OPTIONS: CrewApplicationOptions = {
+    id: MODULE_ID + "-factions",
+    position: { width: 480, height: "auto" },
+    window: { title: "Faction Reputation" },
+  };
+
+  static override PARTS = {
+    content: { template: `modules/${MODULE_ID}/templates/factions.hbs`, scrollable: [".pneuma-window-body"] },
+  };
   override getData(): object {
     return { factions: getFactions() };
   }
-  override activateListeners(html: FoundryHtml): void {
+  override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    html[0]
+    html
       ?.querySelector("[data-add-faction]")
       ?.addEventListener("click", () => {
         // Save edits before the add prompt refreshes the list.
         const rows = getFactions().map((f) => ({
           ...f,
           name:
-            html[0]?.querySelector<HTMLInputElement>(`[name="name.${f.id}"]`)
+            html.querySelector<HTMLInputElement>(`[name="name.${f.id}"]`)
               ?.value ?? f.name,
           active:
-            html[0]?.querySelector<HTMLInputElement>(`[name="active.${f.id}"]`)
+            html.querySelector<HTMLInputElement>(`[name="active.${f.id}"]`)
               ?.checked ?? false,
         }));
         void saveFactions(rows)
           .then(() => promptNewFaction())
-          .then(() => this.render(false))
+          .then(() => this.render())
           .catch((e) => ui.notifications.error(String(e)));
       });
   }
@@ -172,7 +170,7 @@ class FactionSettings extends CrewToolsForm {
           active: data["active." + f.id] === true,
         })),
       );
-      this.render(false);
+      this.render();
       ui.notifications.info("Factions saved.");
     } catch (e) {
       ui.notifications.error(String(e));

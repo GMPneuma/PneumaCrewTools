@@ -1,3 +1,4 @@
+import { crewDialog } from "./crew-dialog";
 import { MODULE_ID } from "./constants";
 import { withGMAction } from "./action-coordinator";
 import { withResourceLock } from "./resource-lock";
@@ -132,21 +133,6 @@ export async function resolvePayoutAttempt(
     }),
   );
 }
-class PayoutRecoveryDialog extends Dialog {
-  private saving = false;
-  override async submit(button: DialogButtonConfig): Promise<void> {
-    if (this.saving) return;
-    this.saving = true;
-    try {
-      await button.callback?.(this.element);
-      await this.close();
-    } catch (error) {
-      ui.notifications.error(String(error));
-    } finally {
-      this.saving = false;
-    }
-  }
-}
 export function openPayoutRecovery(): void {
   if (!game.user?.isGM)
     throw new Error("Only a GM can review interrupted payouts.");
@@ -156,8 +142,8 @@ export function openPayoutRecovery(): void {
     return;
   }
   const journal = findRecordJournal("payoutAttempts");
-  journal?.sheet?.render(true);
-  const dialog = new PayoutRecoveryDialog({
+  journal?.sheet?.render({ force: true });
+  const dialog = crewDialog({
     title: "Review Interrupted Payouts",
     content: `<p>Review the saved attempt in the Payout Recovery Journal. Started steps may already have applied. Correct any partial rewards using the Actor sheets and Crew Tools records before resolving. Resolving never reapplies rewards.</p>
       <label>Payout<select name="attempt">${pending.map((a) => `<option value="${recordEscape(a.id)}">${recordEscape(a.record.sessionLabel || a.id)}</option>`).join("")}</select></label>
@@ -167,7 +153,7 @@ export function openPayoutRecovery(): void {
       resolve: {
         label: "Mark Reconciled",
         callback: async (html) => {
-          const root = html[0];
+          const root = html;
           if (
             !root?.querySelector<HTMLInputElement>('[name="reviewed"]')?.checked
           ) {
@@ -186,5 +172,5 @@ export function openPayoutRecovery(): void {
     },
     default: "cancel",
   });
-  dialog.render(true);
+  dialog.render({ force: true });
 }
