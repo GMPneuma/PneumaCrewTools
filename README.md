@@ -13,12 +13,12 @@ Choose the manifest that matches your Foundry version.
 
 | Foundry version | Crew Tools version | Install and update manifest |
 | --- | --- | --- |
-| v12 | 1.x | [Crew Tools for Foundry v12](https://github.com/GMPneuma/PneumaCrewTools/releases/latest/download/module.json) |
+| v12 | 1.x | [Crew Tools 1.0.22 for Foundry v12](https://github.com/GMPneuma/PneumaCrewTools/releases/download/v1.0.22/module.json) |
 | v13 | 2.x | [Crew Tools for Foundry v13](https://raw.githubusercontent.com/GMPneuma/PneumaCrewTools/foundry-v13/static/module.json) |
 
 Paste the matching link into Foundry's Install Module manifest field. The v12 latest-release link includes `/download/`; `/releases/latest/module.json` returns 404.
 
-Existing 1.x installations use the v12 feed. Existing 2.0.0 installations, including those installed through the version-specific release manifest, already use the v13 feed for future updates.
+The legacy Latest feed now serves Crew Tools 2.0.0. Existing 1.x installations running Foundry v13 can use Check for Updates to upgrade. Foundry v12 cannot install this v13-only release and can install 1.0.22 through the version-specific link above. Existing 2.0.0 installations already use the v13 feed for future updates.
 
 The [v2.0.0 release manifest](https://github.com/GMPneuma/PneumaCrewTools/releases/download/v2.0.0/module.json) remains available for installing that specific version.
 
@@ -159,6 +159,6 @@ GMs can configure named activities under **Module Settings → Downtime → Cust
 | `D:/Git/PneumaCrewTools-v12` | `main` | v12 maintenance |
 | `D:/Git/PneumaCrewTools-v13` | `foundry-v13` | v13 development |
 
-V12 keeps the existing `releases/latest/download/module.json` update feed. V13 uses `https://raw.githubusercontent.com/GMPneuma/PneumaCrewTools/foundry-v13/static/module.json`; its packaged manifest must retain that URL. Publish v13 as prereleases with `make_latest=false` until the v13 launch is explicitly approved. Publish matching assets before advancing the manifest. The v2.0.0 package and its matching v13 manifest are published. Keep future packages and their update manifest synchronized.
+The legacy `releases/latest/download/module.json` feed now points to the public v13 release so existing 1.x installations on Foundry v13 can upgrade. Use the version-specific 1.0.22 manifest for v12 installs. V13 uses `https://raw.githubusercontent.com/GMPneuma/PneumaCrewTools/foundry-v13/static/module.json`; its packaged manifest must retain that URL. The public v13 launch uses v2.0.0 as GitHub Latest. Publish matching assets before advancing the manifest. The v2.0.0 package and its matching v13 manifest are published. Keep future packages and their update manifest synchronized.
 
 Use `./scripts/deploy-local.ps1 -CheckOnly` to check the local target, or run without arguments to typecheck and build. Only after stopping the matching server, use `-Deploy -ServerStopped` to deploy. Keep separate test worlds. Port relevant v12 fixes from `main` selectively to `foundry-v13`.
