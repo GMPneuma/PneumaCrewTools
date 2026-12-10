@@ -260,7 +260,7 @@ try {
       { source, initiallyHidden },
     );
     assert.deepEqual(result, {
-      scope: "client",
+      scope: "user",
       defaultValue: false,
       clicks: 3,
       refreshes: 6,
@@ -268,7 +268,7 @@ try {
     await page.close();
   }
   console.log(
-    "HUD visibility: client setting, initial hidden state, repeated toggles, original logo identity/handlers/position and hidden clock refreshes pass.",
+    "HUD visibility: user setting, initial hidden state, repeated toggles, original logo identity/handlers/position and hidden clock refreshes pass.",
   );
 } finally {
   await browser.close();

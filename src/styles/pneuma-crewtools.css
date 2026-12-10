@@ -14,8 +14,16 @@
   --pneuma-purple: #6f4b8b;
   --pneuma-link: #1f5f99;
   --pneuma-accent-soft: rgba(143, 32, 40, 0.16);
-  --pneuma-panel: color-mix(in srgb, var(--color-text-primary, #222) 5.5%, transparent);
-  --pneuma-panel-strong: color-mix(in srgb, var(--color-text-primary, #222) 10%, transparent);
+  --pneuma-panel: color-mix(
+    in srgb,
+    var(--color-text-primary, #222) 5.5%,
+    transparent
+  );
+  --pneuma-panel-strong: color-mix(
+    in srgb,
+    var(--color-text-primary, #222) 10%,
+    transparent
+  );
   --pneuma-row: color-mix(
     in srgb,
     var(--background-color, #d0d0d0) 88%,
@@ -40,7 +48,11 @@
     --pneuma-green: light-dark(#2f7d3c, #73c283);
     --pneuma-purple: light-dark(#6f4b8b, #b493cc);
     --pneuma-link: light-dark(#1f5f99, #78bff0);
-    --pneuma-accent-soft: color-mix(in srgb, var(--pneuma-accent) 16%, transparent);
+    --pneuma-accent-soft: color-mix(
+      in srgb,
+      var(--pneuma-accent) 16%,
+      transparent
+    );
   }
 }
 
@@ -1277,7 +1289,10 @@
   padding: 4px;
   box-sizing: border-box;
   border-radius: 0;
-  font: 12px/1.45 "Roboto Condensed", "Arial Narrow", sans-serif;
+  font:
+    12px/1.45 "Roboto Condensed",
+    "Arial Narrow",
+    sans-serif;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1290,15 +1305,24 @@
 :is(#pneuma-crewtools-calendar, #pneuma-crewtools-calendar-week) {
   border: 1px solid var(--pneuma-calendar-frame-border, #548792);
   border-left: 3px solid var(--pneuma-calendar-accent, #55dce7);
-  background: var(--pneuma-calendar-frame-background,
+  background: var(
+    --pneuma-calendar-frame-background,
     linear-gradient(115deg, #55dce71c, transparent 52%),
     repeating-linear-gradient(0deg, transparent 0 5px, #80dce704 5px 6px),
-    linear-gradient(125deg, transparent 65%, #55dce70b 65% 79%, transparent 79%),
-    #101c23);
-  box-shadow: var(--pneuma-calendar-frame-shadow,
+    linear-gradient(
+      125deg,
+      transparent 65%,
+      #55dce70b 65% 79%,
+      transparent 79%
+    ),
+    #101c23
+  );
+  box-shadow: var(
+    --pneuma-calendar-frame-shadow,
     inset 0 1px #55dce755,
     inset 0 0 0 1px #080f14,
-    0 2px 4px #0005);
+    0 2px 4px #0005
+  );
   color: var(--pneuma-calendar-font-color, #b8efeb);
 }
 
@@ -1316,7 +1340,10 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
   top: var(--pneuma-hud-popup-top, 8px) !important;
   max-width: var(--pneuma-hud-popup-width, calc(100vw - 1rem));
   max-height: var(--pneuma-hud-popup-height, calc(100dvh - 1rem));
-  background: var(--pneuma-weather-popup-background, linear-gradient(135deg, rgba(5, 22, 28, .80), rgba(5, 12, 21, .72)));
+  background: var(
+    --pneuma-weather-popup-background,
+    linear-gradient(135deg, rgba(5, 22, 28, 0.8), rgba(5, 12, 21, 0.72))
+  );
   box-sizing: border-box;
   padding: var(--pneuma-calendar-frame-padding, 0.38rem);
   border-radius: var(--pneuma-calendar-card-radius, 5px);
@@ -1337,7 +1364,12 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
 .pneuma-week {
   display: grid;
   gap: var(--pneuma-calendar-section-gap, 0.3rem);
-  font-family: var(--pneuma-calendar-font-family, "Roboto Condensed", "Arial Narrow", sans-serif);
+  font-family: var(
+    --pneuma-calendar-font-family,
+    "Roboto Condensed",
+    "Arial Narrow",
+    sans-serif
+  );
   font-variant-numeric: tabular-nums;
 }
 .pneuma-week-header,
@@ -1374,7 +1406,9 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
   min-width: 1.45rem;
   padding-inline: 0.25rem;
 }
-#pneuma-crewtools-calendar-week .pneuma-week-actions button:enabled:is(:hover, :focus-visible, :active) {
+#pneuma-crewtools-calendar-week
+  .pneuma-week-actions
+  button:enabled:is(:hover, :focus-visible, :active) {
   background: #234653 !important;
   border-color: #55dce7 !important;
   box-shadow: 0 0 6px #55dce7 !important;
@@ -1386,7 +1420,10 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
 .pneuma-week-days {
   display: grid;
   grid-auto-rows: 1fr;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pneuma-calendar-card-min-width, 7.2rem)), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, var(--pneuma-calendar-card-min-width, 7.2rem)), 1fr)
+  );
   gap: var(--pneuma-calendar-card-gap, 0.28rem);
   margin: 0;
   padding: 0;
@@ -1405,7 +1442,10 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
 }
 .pneuma-week-day[aria-current="date"] {
   border-color: var(--pneuma-calendar-accent, #55dce7);
-  background: var(--pneuma-calendar-today-background, linear-gradient(155deg, #25505b88, #14272e55 70%));
+  background: var(
+    --pneuma-calendar-today-background,
+    linear-gradient(155deg, #25505b88, #14272e55 70%)
+  );
   box-shadow: inset 0 2px var(--pneuma-calendar-accent, #55dce7);
 }
 .pneuma-week-day-heading {
@@ -1441,7 +1481,8 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
   height: 0;
   margin: 0;
   border: 0;
-  border-block-start: 1px solid var(--pneuma-calendar-weather-divider, #54879266);
+  border-block-start: 1px solid
+    var(--pneuma-calendar-weather-divider, #54879266);
 }
 .pneuma-week-weather {
   display: grid;
@@ -1494,10 +1535,12 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
 [data-weather-period="night"] .pneuma-week-weather-icon {
   color: var(--pneuma-calendar-night-icon-color, #9bbcf2);
 }
-.pneuma-week-weather-period[data-weather-special] :is(.pneuma-week-weather-icon, .pneuma-week-weather-condition) {
+.pneuma-week-weather-period[data-weather-special]
+  :is(.pneuma-week-weather-icon, .pneuma-week-weather-condition) {
   color: var(--pneuma-calendar-special-color, #ffcf83);
 }
-.pneuma-week-weather-period[data-weather-pending] :is(.pneuma-week-weather-icon, .pneuma-week-weather-temperature) {
+.pneuma-week-weather-period[data-weather-pending]
+  :is(.pneuma-week-weather-icon, .pneuma-week-weather-temperature) {
   color: var(--pneuma-calendar-muted-color, #b4cbd0);
 }
 .pneuma-week-note {
@@ -1537,7 +1580,10 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
 }
 .pneuma-calendar-holiday-row {
   display: grid;
-  grid-template-columns: minmax(8rem, auto) minmax(6rem, 1fr) minmax(8rem, 2fr) auto;
+  grid-template-columns: minmax(8rem, auto) minmax(6rem, 1fr) minmax(
+      8rem,
+      2fr
+    ) auto;
   align-items: center;
   gap: 0.5rem;
 }
@@ -1547,7 +1593,9 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
   align-items: center;
   gap: 0.25rem;
 }
-.pneuma-holiday-icon-picker input { grid-column: 2; }
+.pneuma-holiday-icon-picker input {
+  grid-column: 2;
+}
 .pneuma-calendar-holiday-row input {
   min-width: 0;
 }
@@ -1592,7 +1640,10 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
 #pneuma-crewtools-calendar .pneuma-calendar-year {
   margin-block-start: 2px;
 }
-#pneuma-crewtools-calendar:is(.pneuma-calendar--logo-slot, .pneuma-calendar--docked) {
+#pneuma-crewtools-calendar:is(
+  .pneuma-calendar--logo-slot,
+  .pneuma-calendar--docked
+) {
   position: relative;
   top: auto;
   left: auto;
@@ -1818,14 +1869,18 @@ body:has(#pneuma-crewtools-calendar.pneuma-calendar--docked) #logo {
 #pneuma-crewtools-calendar .pneuma-crew-hud button i {
   margin: 0;
 }
-#pneuma-crewtools-calendar .pneuma-crew-hud:has([data-hud-action="maps"]) button {
+#pneuma-crewtools-calendar
+  .pneuma-crew-hud:has([data-hud-action="maps"])
+  button {
   height: 24px;
 }
 /* Anchor the native menu without changing its contents or theme. */
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #ui-left-column-2 {
+body:has(#pneuma-crewtools-calendar [data-hud-action="maps"])
+  #ui-left-column-2 {
   position: relative;
 }
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #scene-navigation {
+body:has(#pneuma-crewtools-calendar [data-hud-action="maps"])
+  #scene-navigation {
   position: absolute;
   inset: auto;
   left: var(--pneuma-map-popup-left, 0px);
@@ -1834,11 +1889,17 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #scene-navigation 
   height: var(--pneuma-map-popup-height);
   max-height: none;
 }
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"]) #scene-navigation-expand,
-body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="false"]) #scene-navigation {
+body:has(#pneuma-crewtools-calendar [data-hud-action="maps"])
+  #scene-navigation-expand,
+body:has(
+    #pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="false"]
+  )
+  #scene-navigation {
   display: none;
 }
-#pneuma-crewtools-calendar .pneuma-crew-hud:has([data-hud-action="hub"].has-attention) button {
+#pneuma-crewtools-calendar
+  .pneuma-crew-hud:has([data-hud-action="hub"].has-attention)
+  button {
   color: var(--pneuma-hud-attention-color, #ffc36a);
 }
 #pneuma-crewtools-calendar .pneuma-crew-hud button:hover {
@@ -2893,7 +2954,10 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
   margin: 0;
 }
 /* Align residence and lifestyle selectors, reserving the same modifier column. */
-.pneuma-crewtools .rent-form :is(.rent-choice-row, .rent-hq-choice-row) > .form-fields {
+.pneuma-crewtools
+  .rent-form
+  :is(.rent-choice-row, .rent-hq-choice-row)
+  > .form-fields {
   display: grid;
   flex: 1;
   min-width: 0;
@@ -2901,7 +2965,11 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
   gap: 0.5rem;
   align-items: center;
 }
-.pneuma-crewtools .rent-form :is(.rent-choice-row, .rent-hq-choice-row) .form-fields > select {
+.pneuma-crewtools
+  .rent-form
+  :is(.rent-choice-row, .rent-hq-choice-row)
+  .form-fields
+  > select {
   width: 100%;
   min-width: 0;
 }
@@ -3509,7 +3577,9 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
 .pneuma-crewtools .armor-repair-option > input[type="checkbox"] {
   flex: 0 0 auto;
 }
-.pneuma-crewtools .crew-settings-form:not(.armor-repair-settings) input[type="checkbox"] {
+.pneuma-crewtools
+  .crew-settings-form:not(.armor-repair-settings)
+  input[type="checkbox"] {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
@@ -3543,7 +3613,10 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
 .pneuma-crewtools .crew-settings-table tbody tr:nth-child(even) {
   background: var(--pneuma-panel);
 }
-.pneuma-crewtools .crew-settings-form:not(.armor-repair-settings) .crew-settings-table input:not([type="checkbox"]) {
+.pneuma-crewtools
+  .crew-settings-form:not(.armor-repair-settings)
+  .crew-settings-table
+  input:not([type="checkbox"]) {
   box-sizing: border-box;
   width: 100%;
   height: 28px;
@@ -4315,10 +4388,25 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
   align-items: center;
   gap: 6px 12px;
 }
-.form-group.crew-boxed-setting[hidden], .form-group.crew-boxed-setting.hidden, .pneuma-settings-heading[hidden] { display: none; }
-.form-group.crew-boxed-setting > label { min-width: 0; overflow-wrap: normal; word-break: normal; }
-.form-group.crew-boxed-setting > :is(.hint, .notes) { grid-column: 1 / -1; margin-top: 0; }
-.form-group.crew-boxed-setting > .form-fields { min-width: 0; max-width: 320px; justify-content: flex-end; }
+.form-group.crew-boxed-setting[hidden],
+.form-group.crew-boxed-setting.hidden,
+.pneuma-settings-heading[hidden] {
+  display: none;
+}
+.form-group.crew-boxed-setting > label {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.form-group.crew-boxed-setting > :is(.hint, .notes) {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+.form-group.crew-boxed-setting > .form-fields {
+  min-width: 0;
+  max-width: 320px;
+  justify-content: flex-end;
+}
 .form-group.crew-boxed-setting.crew-box-end {
   padding-bottom: 8px;
   margin-bottom: 12px;
@@ -4363,6 +4451,15 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
 }
 #pneuma-crewtools-calendar.has-external-shortcuts:not(:has(.pneuma-crew-hud)) {
   grid-template-rows: repeat(var(--pneuma-shortcut-count), minmax(26px, 1fr));
+}
+#pneuma-crewtools-calendar .pneuma-external-shortcut:has(> :nth-child(2)) {
+  gap: 4px;
+}
+#pneuma-crewtools-calendar
+  .pneuma-external-shortcut
+  > :first-child:not(:only-child) {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 #pneuma-crewtools-calendar .pneuma-external-shortcut > button {
   width: 100%;
@@ -4869,17 +4966,37 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
 #pneuma-crewtools-calendar .pneuma-player-settings-anchor > button {
   display: grid;
   place-items: center;
-  width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0;
-  font-size: 9px; line-height: 1;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 9px;
+  line-height: 1;
   color: var(--pneuma-hud-icon-color, #69c9ed);
-  background: transparent; border: none; border-radius: 0; box-shadow: none;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   cursor: pointer;
 }
-#pneuma-crewtools-calendar .pneuma-player-settings-anchor > button i { margin: 0; }
-#pneuma-crewtools-calendar .pneuma-player-settings-anchor > button:hover { text-shadow: 0 0 5px currentColor; }
-#pneuma-crewtools-calendar .pneuma-player-settings-anchor > button:focus-visible { outline: 1px solid currentColor; }
+#pneuma-crewtools-calendar .pneuma-player-settings-anchor > button i {
+  margin: 0;
+}
+#pneuma-crewtools-calendar .pneuma-player-settings-anchor > button:hover {
+  text-shadow: 0 0 5px currentColor;
+}
+#pneuma-crewtools-calendar
+  .pneuma-player-settings-anchor
+  > button:focus-visible {
+  outline: 1px solid currentColor;
+}
 
-.pneuma-player-settings-anchor { position: relative; width: 16px; height: 16px; }
+.pneuma-player-settings-anchor {
+  position: relative;
+  width: 16px;
+  height: 16px;
+}
 
 #context-menu > .pneuma-player-settings-menu-heading {
   margin: 0;
@@ -4924,7 +5041,9 @@ body:has(#pneuma-crewtools-calendar [data-hud-action="maps"][aria-expanded="fals
   justify-self: stretch;
   gap: 0.75rem;
 }
-.pneuma-crewtools .hq-columns :is(.hq-image-link, .hq-picture img, .hq-image-link img) {
+.pneuma-crewtools
+  .hq-columns
+  :is(.hq-image-link, .hq-picture img, .hq-image-link img) {
   width: 64px;
   height: 64px;
   flex: 0 0 64px;
@@ -5045,12 +5164,15 @@ i.pneuma-homebrew-rule-icon {
 }
 
 /* Keep window-level actions outside the scrolling region. */
-.pneuma-crewtools.application:has(> .window-content > .pneuma-window-with-actions),
+.pneuma-crewtools.application:has(
+    > .window-content > .pneuma-window-with-actions
+  ),
 .pneuma-crew-dialog-with-actions.application {
   max-height: calc(100dvh - 1rem);
 }
 
-.pneuma-crewtools.application > .window-content:has(> .pneuma-window-with-actions),
+.pneuma-crewtools.application
+  > .window-content:has(> .pneuma-window-with-actions),
 .pneuma-crew-dialog-with-actions :is(.window-content, .dialog-form) {
   display: flex;
   flex: 1 1 auto;
@@ -5087,11 +5209,12 @@ i.pneuma-homebrew-rule-icon {
   overflow: visible;
 }
 
-.pneuma-crew-dialog-with-actions :is(
-  .dialog-content,
-  .window-content > .pneuma-crew-dialog-body,
-  .dialog-form > .pneuma-crew-dialog-body
-) {
+.pneuma-crew-dialog-with-actions
+  :is(
+    .dialog-content,
+    .window-content > .pneuma-crew-dialog-body,
+    .dialog-form > .pneuma-crew-dialog-body
+  ) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -5118,16 +5241,25 @@ i.pneuma-homebrew-rule-icon {
   gap: 0.25rem 0.75rem;
   align-items: center;
 }
-.crew-player-settings .pneuma-window-body .form-group:has(input[type="checkbox"]) {
+.crew-player-settings
+  .pneuma-window-body
+  .form-group:has(input[type="checkbox"]) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-.crew-player-settings .form-group > :is(label, span, .form-fields, output, .hint, .notes) {
+.crew-player-settings
+  .form-group
+  > :is(label, span, .form-fields, output, .hint, .notes) {
   min-width: 0;
   max-width: 100%;
   line-height: 1.35;
 }
-.crew-player-settings .form-group > :is(.hint, .notes) { grid-column: 1 / -1; }
-.crew-player-settings .form-group details { min-width: 0; overflow-wrap: anywhere; }
+.crew-player-settings .form-group > :is(.hint, .notes) {
+  grid-column: 1 / -1;
+}
+.crew-player-settings .form-group details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 .crew-player-settings .pneuma-window-body .form-group:has(color-picker) {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -5166,5 +5298,11 @@ i.pneuma-homebrew-rule-icon {
   max-width: 100%;
 }
 
-.crew-player-settings .crew-user-settings-section { min-width: 0; margin: 0; padding: 0.5rem 0.7rem; }
-.crew-player-settings .crew-user-settings-section .form-group + .form-group { margin-top: 0.6rem; }
+.crew-player-settings .crew-user-settings-section {
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+}
+.crew-player-settings .crew-user-settings-section .form-group + .form-group {
+  margin-top: 0.6rem;
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 - 2026-12-10
+
+- Group related calendar HUD shortcuts together. A companion shortcut can appear beside the biomonitor or use its own slot when the biomonitor is absent.
+
 ## 1.0.19 - 2026-11-18
 
 - Use the character journal ID stored on each downtime account when refreshing the crew HUD balance. Recover the correct journal when a saved ID is missing or stale.
