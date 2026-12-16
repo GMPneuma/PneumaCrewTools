@@ -483,7 +483,7 @@ function renderOffer(f, id = "offer") {
   return button.disabled;
 }
 
-test("pharma chat renders share one history scan until messages change", () => {
+test("pharma chat renders reuse the response index through unrelated chat activity", () => {
   const f = fixture();
   f.api.registerPharmaTransfers();
   f.game.user = f.recipient;
@@ -495,9 +495,14 @@ test("pharma chat renders share one history scan until messages change", () => {
   }));
   for (let n = 0; n < 100; n++) assert.equal(renderOffer(f), false);
   assert.equal(reads, 1000);
-  f.emit("updateChatMessage", f.game.messages[0]);
-  for (let n = 0; n < 100; n++) renderOffer(f);
-  assert.equal(reads, 2000);
+  for (let n = 0; n < 100; n++) {
+    const message = f.game.messages[n];
+    f.emit("createChatMessage", message);
+    f.emit("updateChatMessage", message);
+    f.emit("deleteChatMessage", message);
+    assert.equal(renderOffer(f), false);
+  }
+  assert.equal(reads, 1200);
 });
 
 test("pharma render cache follows response creation, edits, removal and ownership", async () => {
@@ -530,6 +535,9 @@ test("pharma render cache follows response creation, edits, removal and ownershi
   message.author.isGM = true;
   f.emit("updateUser", message.author);
   assert.equal(renderOffer(f), true);
+  receipt = undefined;
+  f.emit("updateChatMessage", message);
+  assert.equal(renderOffer(f), false);
 });
 
 async function cleanupFixture(count = 52) {
@@ -722,7 +730,7 @@ test("manual pharma retention applies only to the selected character, including 
   assert.equal(f.rows("source").length, 0);
 });
 
-test("Medtech panel refreshes reuse chat responses and invalidate on response changes", async () => {
+test("Medtech panel refreshes keep the response index when other chat cards update", async () => {
   const f = fixture();
   await f.setup();
   f.api.registerPharmaTransfers();
@@ -737,7 +745,7 @@ test("Medtech panel refreshes reuse chat responses and invalidate on response ch
   assert.equal(reads, 1000);
   f.emit("updateChatMessage", f.game.messages[0]);
   panel.getData("source");
-  assert.equal(reads, 2000);
+  assert.equal(reads, 1001);
 });
 
 test("recipient lists build exclusions a fixed number of times as the roster grows", async () => {

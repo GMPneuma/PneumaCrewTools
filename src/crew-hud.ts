@@ -14,7 +14,8 @@ let ready = false;
 let mapButton: HTMLButtonElement | undefined;
 
 function closeSceneList(): void {
-  mapButton?.setAttribute("aria-expanded", "false");
+  if (mapButton?.getAttribute("aria-expanded") === "true")
+    mapButton.setAttribute("aria-expanded", "false");
 }
 
 // One stable hub button preserves focus while status updates.
@@ -79,7 +80,7 @@ export function refreshCrewHud(): void {
     mapButton.title = "Scene navigation";
     mapButton.setAttribute("aria-label", mapButton.title);
     mapButton.setAttribute("aria-controls", "scene-navigation");
-    closeSceneList();
+    mapButton.setAttribute("aria-expanded", "false");
     row.append(mapButton);
   }
   const hub = row.querySelector<HTMLButtonElement>('[data-hud-action="hub"]')!;

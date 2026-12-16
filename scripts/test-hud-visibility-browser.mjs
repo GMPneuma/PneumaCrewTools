@@ -165,6 +165,7 @@ try {
     replacement.querySelector(".scene-navigation-menu").style.flexDirection = "row";
     original.replaceWith(replacement);
     window.redrawSceneNavigation();
+    return new Promise(resolve => requestAnimationFrame(() => resolve()));
   });
   assert.ok(await list.isVisible());
   assert.equal(await expand.isVisible(), false);

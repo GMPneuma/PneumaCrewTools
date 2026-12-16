@@ -100,6 +100,7 @@ function transferStatus(
   return transfer ? { status: transfer.status } : undefined;
 }
 type PharmaChoice = "reject" | "consume";
+const responseMessages = new WeakSet<FoundryChatMessage>();
 // Build once per operation, preserving the first valid owner response for each transfer.
 function responseLookup(offers?: Map<string, FoundryChatMessage[]>) {
   const answers = new Map<string, PharmaChoice>();
@@ -115,6 +116,7 @@ function responseLookup(offers?: Map<string, FoundryChatMessage[]>) {
     }
     const receipt = message.getFlag(MODULE_ID, "pharmaResponse") as
       { id?: string; targetId?: string; choice?: PharmaChoice } | undefined;
+    if (receipt) responseMessages.add(message);
     if (
       !receipt?.id ||
       !receipt.targetId ||
@@ -652,13 +654,16 @@ export class PharmaTransferPanel {
 }
 export function registerPharmaTransfers(): void {
   invalidateRenderAnswers();
-  // Any chat mutation may add, edit or remove a response (including its author).
-  for (const hook of [
-    "createChatMessage",
-    "updateChatMessage",
-    "deleteChatMessage",
-  ] as const)
-    Hooks.on(hook, invalidateRenderAnswers);
+  Hooks.on("updateChatMessage", (message) => {
+    // An update can remove the flag before this hook sees the message.
+    const hadResponse = responseMessages.delete(message);
+    const hasResponse = !!message.getFlag(MODULE_ID, "pharmaResponse");
+    if (hasResponse) responseMessages.add(message);
+    if (hadResponse || hasResponse) invalidateRenderAnswers();
+  });
+  Hooks.on("deleteChatMessage", (message) => {
+    if (responseMessages.delete(message)) invalidateRenderAnswers();
+  });
   // Valid responses depend on the author's current ownership/GM role.
   Hooks.on("updateActor", (_actor, changes) => {
     if (
@@ -684,10 +689,12 @@ export function registerPharmaTransfers(): void {
     );
   });
   Hooks.on("createChatMessage", (message) => {
-    if (message.getFlag(MODULE_ID, "pharmaResponse"))
-      void reconcilePharmaResponses().catch((e) =>
-        ui.notifications.error(String(e)),
-      );
+    if (!message.getFlag(MODULE_ID, "pharmaResponse")) return;
+    responseMessages.add(message);
+    invalidateRenderAnswers();
+    void reconcilePharmaResponses().catch((e) =>
+      ui.notifications.error(String(e)),
+    );
   });
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const offer = message.getFlag(MODULE_ID, "pharmaOffer") as

@@ -89,39 +89,40 @@ export function updateHudPopupLayout(): void {
   const { left, top } = position;
   const width = Math.max(0, innerWidth - left - 8);
   const height = Math.max(0, innerHeight - top - 8);
-  const style = document.body.style;
-  style.setProperty("--pneuma-hud-popup-left", left + "px");
-  style.setProperty("--pneuma-hud-popup-top", top + "px");
-  style.setProperty("--pneuma-hud-popup-width", width + "px");
-  style.setProperty("--pneuma-hud-popup-height", height + "px");
-
-  for (const listener of layoutListeners) listener();
-
-  if (
-    !document.querySelector(
-      '#pneuma-crewtools-calendar [data-hud-action="maps"]',
-    )
-  )
-    return;
-  const navigation = document.getElementById("scene-navigation");
+  const navigation = document.querySelector(
+    '#pneuma-crewtools-calendar [data-hud-action="maps"]',
+  ) ? document.getElementById("scene-navigation") : null;
   const parent =
     navigation?.offsetParent ?? navigation?.closest("#ui-left-column-2");
-  if (!navigation || !(parent instanceof HTMLElement)) return;
-  const bounds = parent.getBoundingClientRect();
-  const scale =
-    parent.offsetWidth && bounds.width ? bounds.width / parent.offsetWidth : 1;
-  navigation.style.setProperty(
-    "--pneuma-map-popup-height",
-    height / scale + "px",
-  );
-  navigation.style.setProperty(
-    "--pneuma-map-popup-left",
-    (left - bounds.left) / scale - parent.clientLeft + "px",
-  );
-  navigation.style.setProperty(
-    "--pneuma-map-popup-top",
-    (top - bounds.top) / scale - parent.clientTop + "px",
-  );
+  let mapOffsets: Record<string, number> | undefined;
+  if (parent instanceof HTMLElement) {
+    const bounds = parent.getBoundingClientRect();
+    const scale =
+      parent.offsetWidth && bounds.width ? bounds.width / parent.offsetWidth : 1;
+    mapOffsets = {
+      "--pneuma-map-popup-height": height / scale,
+      "--pneuma-map-popup-left": (left - bounds.left) / scale - parent.clientLeft,
+      "--pneuma-map-popup-top": (top - bounds.top) / scale - parent.clientTop,
+    };
+  }
+
+  let changed = false;
+  const writeOffsets = (style: CSSStyleDeclaration, offsets: Record<string, number>) => {
+    for (const [name, offset] of Object.entries(offsets)) {
+      const value = offset + "px";
+      if (style.getPropertyValue(name) === value) continue;
+      style.setProperty(name, value);
+      changed = true;
+    }
+  };
+  writeOffsets(document.body.style, {
+    "--pneuma-hud-popup-left": left,
+    "--pneuma-hud-popup-top": top,
+    "--pneuma-hud-popup-width": width,
+    "--pneuma-hud-popup-height": height,
+  });
+  if (navigation && mapOffsets) writeOffsets(navigation.style, mapOffsets);
+  if (changed) for (const listener of layoutListeners) listener();
 }
 
 export function registerHudPopupLayout(): void {
@@ -134,10 +135,11 @@ export function registerHudPopupLayout(): void {
       });
   };
   const observer = new ResizeObserver(schedule);
-  const scaleObserver = new MutationObserver(updateHudPopupLayout);
+  const scaleObserver = new MutationObserver(schedule);
   const observe = () => {
     observer.disconnect();
     scaleObserver.disconnect();
+    if (!document.getElementById("pneuma-crewtools-calendar")) return;
     scaleObserver.observe(document.documentElement, {
       attributeFilter: ["style", "class"],
     });
@@ -152,7 +154,7 @@ export function registerHudPopupLayout(): void {
   };
   window.addEventListener("resize", schedule);
   Hooks.on("renderSceneControls", observe);
-  Hooks.on("renderSceneNavigation", updateHudPopupLayout);
+  Hooks.on("renderSceneNavigation", schedule);
   hudShortcuts.subscribe(observe);
   observe();
 }

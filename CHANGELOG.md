@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2 - 2026-12-16
+
+- Batch Crew HUD layout updates during resize, UI scale changes, and scene navigation updates. Refresh popup positions when their layout changes.
+- Reduce chat history scans for Medtech transfer offers and the Medtech panel. Refresh the response index when pharmaceutical responses or relevant permissions change.
+
 ## 2.0.1 - 2026-12-10
 
 - Group related calendar HUD shortcuts together. A companion shortcut can appear beside the biomonitor or use its own slot when the biomonitor is absent.

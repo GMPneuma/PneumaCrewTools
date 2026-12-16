@@ -2,6 +2,67 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadTransactionModule } from "./transaction-world.mjs";
 
+test("Crew HUD coalesces layout events and publishes only changed popup offsets", () => {
+  const hooks = new Map(), frames = [], observers = [];
+  let bottom = 80, writes = 0, notifications = 0;
+  const style = () => {
+    const values = new Map();
+    return {
+      getPropertyValue: (key) => values.get(key) ?? "",
+      setProperty(key, value) { writes++; values.set(key, value); },
+    };
+  };
+  class Element {
+    offsetWidth = 100;
+    clientLeft = 1;
+    clientTop = 2;
+    getBoundingClientRect() { return {left:10, top:20, width:200}; }
+  }
+  class Observer {
+    constructor(callback) { observers.push(callback); }
+    observe() {}
+    disconnect() {}
+  }
+  const hud = {getBoundingClientRect: () => ({left:5, bottom})};
+  const navigation = {offsetParent:new Element(), style:style()};
+  const body = {style:style()};
+  const api = loadTransactionModule("hud-shortcuts", {}, {}, {
+    document: {
+      body,
+      documentElement: {},
+      getElementById: (id) => ({"pneuma-crewtools-calendar":hud, "scene-navigation":navigation})[id],
+      querySelector: (selector) => selector.includes("maps") ? {} : null,
+      querySelectorAll: () => [hud],
+    },
+    HTMLElement:Element, ResizeObserver:Observer, MutationObserver:Observer,
+    Hooks: {on:(name, callback) => hooks.set(name,callback)},
+    window: {addEventListener() {}}, innerWidth:1000, innerHeight:720,
+    requestAnimationFrame: (callback) => frames.push(callback),
+  });
+  api.hudShortcuts.subscribePopupLayout(() => notifications++);
+  api.registerHudPopupLayout();
+  const burst = () => {
+    for (let i = 0; i < 20; i++) {
+      for (const callback of observers) callback();
+      hooks.get("renderSceneNavigation")();
+    }
+    assert.equal(frames.length, 1);
+    frames.shift()();
+  };
+  burst();
+  assert.equal(writes, 7);
+  assert.equal(notifications, 1);
+  burst();
+  assert.equal(writes, 7);
+  assert.equal(notifications, 1);
+  bottom = 100;
+  burst();
+  assert.equal(writes, 11);
+  assert.equal(notifications, 2);
+  assert.equal(body.style.getPropertyValue("--pneuma-hud-popup-top"), "108px");
+  assert.equal(navigation.style.getPropertyValue("--pneuma-map-popup-top"), "42px");
+});
+
 test("HUD builds exclusions once, preserving GM and owner balances after roster edits", () => {
   let actorVisits = 0,
     journalReads = 0;
