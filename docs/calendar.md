@@ -8,8 +8,8 @@ GMs. Opening the display leaves the world clock at its current time.
 Click the HUD date or focus it and press Enter or Space to open the Campaign
 Calendar. It shows six days from yesterday through four days ahead and
 highlights today's card. A divider separates each date heading from its Day
-and Night forecasts and Fahrenheit temperatures. The HUD docks above the scene controls in
-Foundry's left column.
+and Night forecasts in your selected temperature unit. The HUD docks above the
+scene controls in Foundry's left column.
 
 GMs can open **Module Settings > Pneuma's Crew Tools > Calendar Holidays** to
 schedule one holiday per exact campaign date. Choose an icon, enter its hover
@@ -88,11 +88,14 @@ module. The bundled PNGs were rendered from `@meteocons/svg-static` 0.1.0.
 Each new date gets a separate roll on its seasonal temperature table. The
 result gives a base daytime high and nighttime low. A shared `2d8 - 9` shift
 and an independent `1d6 - 1d6` adjustment for each period add variation.
-In a custom temperature table, put `High: 56` and `Low: 44` on separate
-lines in the result description. Enter whole degrees Fahrenheit.
+Choose **Weather Temperature Unit** in **Module Settings > Pneuma's Crew Tools**
+to display Fahrenheit or Celsius. This is a per-user preference. The four
+seasonal temperature tables show both units. Crew Tools still reads the
+Fahrenheit value for forecasting, so existing custom lines such as `High: 56`
+and `Low: 44` work. A dual-unit line can read `High: 56 °F (13 °C)`.
 
 The first active GM can click **Edit Weather** beside **Edit Date** to edit all
-six displayed dates in one window. Change the condition or Fahrenheit
+six displayed dates in one window. Change the condition or
 temperature for any Day or Night row, then click **Save Weather** to apply
 the edits together.
 

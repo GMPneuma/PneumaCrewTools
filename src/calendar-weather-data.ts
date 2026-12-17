@@ -1,3 +1,13 @@
+export type TemperatureUnit = "F" | "C";
+
+export function temperatureInUnit(fahrenheit: number, unit: TemperatureUnit): number {
+  return unit === "C" ? Math.round((fahrenheit - 32) * 5 / 9) : fahrenheit;
+}
+
+export function temperatureInFahrenheit(value: number, unit: TemperatureUnit): number {
+  return unit === "C" ? Math.round(value * 9 / 5 + 32) : value;
+}
+
 export const WEATHER_SEASONS = [
   {
     key: "winter",
@@ -222,7 +232,7 @@ export const WEATHER_TABLES = [
     rows: temperatures.map(([high, low], index): WeatherTableRow => [
       TEMPERATURE_BANDS[index]!,
       "",
-      `High: ${high}\nLow: ${low}`,
+      `High: ${high} °F (${temperatureInUnit(high, "C")} °C)\nLow: ${low} °F (${temperatureInUnit(low, "C")} °C)`,
     ]),
   })),
   {

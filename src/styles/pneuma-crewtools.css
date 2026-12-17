@@ -1358,8 +1358,9 @@ body:not([data-pneuma-weather-ready]) #pneuma-crewtools-calendar-week {
   min-height: 0;
   padding: 0;
   overflow: auto;
-  color: inherit;
-  background: transparent;
+  /* Keep the native content wrapper from painting over the Hub frame. */
+  color: var(--pneuma-calendar-font-color, #b8efeb) !important;
+  background: transparent !important;
 }
 .pneuma-week {
   display: grid;

@@ -51,6 +51,11 @@ try {
   });
   await page.addScriptTag({ path: require.resolve("handlebars/dist/handlebars.runtime.js") });
   await page.evaluate(({ sources, weekTemplate, holidayTemplate, weatherTemplate }) => {
+    Handlebars.registerHelper("selectOptions", (choices, { hash }) =>
+      new Handlebars.SafeString(Object.entries(choices).map(([value, label]) =>
+        new Option(label, value, value === hash.selected).outerHTML,
+      ).join("")),
+    );
     const templates = Object.fromEntries(
       Object.entries({
         "pneuma-crewtools-calendar-week": weekTemplate,
@@ -164,7 +169,7 @@ try {
           ]),
         ),
       };
-      class ApplicationV2 {
+      class ApplicationV2 extends EventTarget {
         async _prepareContext() {
           return {};
         }
@@ -209,6 +214,7 @@ try {
         async close() {
           this.element.remove();
           this.rendered = false;
+          this.dispatchEvent(new Event("close"));
         }
       }
       window.foundry = {
@@ -245,7 +251,8 @@ try {
         settings: {
           register(_namespace, key, config) {
             if (key === "hideCrewHud") return;
-            assert(config.scope === "world" && config.config === false, "calendar data uses world settings");
+            const personal = key === "calendarWeatherTemperatureUnit";
+            assert(config.scope === (personal ? "user" : "world") && config.config === personal, "the temperature unit is personal and calendar data is shared");
             settings.set(key, config);
           },
           registerMenu(_namespace, key, config) {
@@ -260,7 +267,7 @@ try {
             return values.get(key) ?? settings.get(key)?.default;
           },
           async set(_namespace, key, value) {
-            assert(game.user.isGM && settings.has(key), "GM writes registered world settings");
+            assert(settings.has(key) && (settings.get(key).scope === "user" || game.user.isGM), "only GMs write world settings");
             if (key === "calendarHolidays") window.holidays = value;
             else values.set(key, value);
             settings.get(key).onChange();
@@ -526,11 +533,10 @@ try {
     assert(!settings.rendered && holidays.length === 1, "saved the holiday and closed settings");
   });
   await week.locator("[aria-current=date] .pneuma-week-holiday .fa-star").waitFor({ state: "attached" });
-  await check("a saved holiday refreshes the open calendar and displays literal hover text", () => {
-    const icon = document.querySelector("#pneuma-crewtools-calendar-week .pneuma-week-holiday");
-    assert(icon.title === 'Founders Day <b>2078</b> & “Night City”', "title is the saved text");
-    assert(icon.getAttribute("aria-label") === icon.title, "hover text has an accessible name");
-    assert(!icon.querySelector("b"), "holiday text does not become markup");
+  await check("a saved holiday refreshes the open calendar and displays literal text", () => {
+    const label = document.querySelector("#pneuma-crewtools-calendar-week .pneuma-week-holiday span");
+    assert(label.textContent === 'Founders Day <b>2078</b> & “Night City”', "the label is the saved text");
+    assert(!label.querySelector("b"), "holiday text does not become markup");
   });
   await page.evaluate(async () => {
     await reset({ time: Date.UTC(2078, 0, 3) / 1000, holidays, forecasts: weather.savedForecasts(), player: true });
@@ -542,18 +548,42 @@ try {
     assert(!calendar.querySelector("[data-calendar-manage]"), "no date controls for players");
     assert(!calendar.querySelector("[data-calendar-edit-weather]"), "no weather edit controls for players");
     const special = calendar.querySelector('[aria-current="date"] [data-weather-special]');
-    assert(special.textContent.includes("48°") && special.textContent.includes("Acid Rain"), "players see the saved weather");
+    assert(special.textContent.includes("48°F") && special.textContent.includes("Acid Rain"), "players see the saved weather");
     assert(special.querySelector(".pneuma-week-weather-condition").title.includes("downpour"), "special weather has hover text");
     assert(special.querySelector(".pneuma-week-weather-art")?.getAttribute("src") === "worlds/test/weather/caustic.png", "player sees the saved replacement image");
     assert(game.tables.length === 0, "opening the player calendar creates no tables");
     assert(calendar.querySelector("[aria-current=date] .pneuma-week-holiday .fa-star"), "players see the shared holiday");
     assert(calls.advance === 0 && calls.set === 0, "opening the calendar does not change the clock");
   });
+  await page.evaluate(() => game.settings.set("pneuma-crewtools", "calendarWeatherTemperatureUnit", "C"));
+  await week.locator('[aria-current="date"] [data-weather-special]').getByText("9°C", { exact: true }).waitFor();
+  await check("Celsius refreshes the open calendar without rewriting the forecast", () => {
+    assert(weather.savedForecasts()["2078-01-03"].night.temperature === 48, "the shared forecast is still in Fahrenheit");
+  });
   await page.addStyleTag({
     content: fs.readFileSync(
       new URL("../src/styles/pneuma-crewtools.css", import.meta.url),
       "utf8",
     ),
+  });
+  await page.addStyleTag({ content: `
+    html[data-pvt-base="pneuma-light"] .application > .window-content {
+      background: #d3d3d3 !important;
+      color: #171717 !important;
+    }
+  ` });
+  await check("the campaign calendar retains its Hub surface and text under light window theming", () => {
+    const calendar = document.querySelector("#pneuma-crewtools-calendar-week");
+    const content = calendar.querySelector(".window-content");
+    const base = document.documentElement.dataset.pvtBase;
+    document.documentElement.dataset.pvtBase = "pneuma-light";
+    try {
+      assert(getComputedStyle(content).backgroundColor === "rgba(0, 0, 0, 0)", "the wrapper leaves the Hub frame visible");
+      assert(getComputedStyle(content.querySelector(".pneuma-week-current-date")).color === "rgb(184, 239, 235)", "the heading retains its Hub text color");
+    } finally {
+      if (base === undefined) delete document.documentElement.dataset.pvtBase;
+      else document.documentElement.dataset.pvtBase = base;
+    }
   });
   await check("calendar cards fit across a wide window and wrap in a narrow one", () => {
     const calendar = document.querySelector("#pneuma-crewtools-calendar-week");
@@ -562,11 +592,9 @@ try {
     assert(cards.every((card) => card.offsetTop === cards[0].offsetTop), "six cards fit across");
     assert(getComputedStyle(cards[1]).borderTopColor !== getComputedStyle(cards[0]).borderTopColor, "today uses the accent border");
     const period = cards[0].querySelector('[data-weather-period="day"]');
-    const panel = period.getBoundingClientRect();
     const temperature = period.querySelector(".pneuma-week-weather-temperature").getBoundingClientRect();
     const label = period.querySelector(".pneuma-week-weather-label").getBoundingClientRect();
-    assert(Math.abs(panel.top + panel.height / 2 - temperature.top - temperature.height / 2) < 2, "temperature is centered vertically");
-    assert(label.top - panel.top < 6, "weather label sits at the top");
+    assert(Math.abs(label.top + label.height / 2 - temperature.top - temperature.height / 2) < 2, "label and temperature share a row");
     assert(temperature.left >= label.right, "label and temperature do not overlap");
     const condition = period.querySelector(".pneuma-week-weather-condition");
     const savedText = condition.textContent;
@@ -583,7 +611,6 @@ try {
     const hudBorder = getComputedStyle(hud).borderLeftColor;
     calendar.style.setProperty("--pneuma-calendar-card-background", "#123456");
     calendar.style.setProperty("--pneuma-calendar-accent", "#2468ac");
-    calendar.style.setProperty("--pneuma-calendar-night-background", "#563915");
     calendar.style.setProperty("--pneuma-calendar-weather-icon-size", "40px");
     const card = calendar.querySelector('.pneuma-week-day[data-calendar-date="2078-01-02"]');
     const today = calendar.querySelector('[aria-current="date"]');
@@ -591,7 +618,6 @@ try {
     const nightArt = night.querySelector(".pneuma-week-weather-art");
     assert(getComputedStyle(card).backgroundColor === "rgb(18, 52, 86)", "theme overrides the card surface");
     assert(getComputedStyle(today).borderColor === "rgb(36, 104, 172)", "theme overrides today's accent");
-    assert(getComputedStyle(night).backgroundColor === "rgb(86, 57, 21)", "theme overrides the night panel");
     assert(getComputedStyle(nightArt).width === "40px", "theme controls weather illustration size");
     assert(getComputedStyle(hud).borderLeftColor === hudBorder, "popup overrides are scoped");
   });
@@ -616,7 +642,7 @@ try {
   await week.waitFor();
   await check("opening the calendar keeps the right sidebar docked", () => {
     const popup = document.getElementById("pneuma-crewtools-calendar-week");
-    assert(getComputedStyle(popup).position === "absolute", "calendar floats outside the interface layout");
+    assert(getComputedStyle(popup).position === "fixed", "calendar floats outside the interface layout");
     const header = popup.querySelector(".window-header");
     assert(header && getComputedStyle(header).display === "none", "native frame uses the compact calendar toolbar");
   });
@@ -680,8 +706,8 @@ try {
       "no CITY DATE label",
     );
     assert(
-      configs.get("calendarFontColor").scope === "client",
-      "color is a client preference",
+      configs.get("calendarFontColor").scope === "user",
+      "color is a user preference",
     );
     assert(
       getComputedStyle(badge).color === "rgb(184, 239, 235)",

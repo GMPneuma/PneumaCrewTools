@@ -134,6 +134,10 @@ test("starter weather tables cover each die without gaps and omit blackout", () 
       assert.equal(result.type, "text");
       assert.equal(result.range[0], next);
       assert.equal(result.weight, result.range[1] - result.range[0] + 1);
+      if (spec.key.endsWith("-temperature")) {
+        assert.match(result.description, /High: \d+ °F \(-?\d+ °C\)/);
+        assert.match(result.description, /Low: \d+ °F \(-?\d+ °C\)/);
+      }
       assert.doesNotMatch(result.name, /blackout/i);
       if (result.img) {
         ++illustrated;
@@ -414,6 +418,35 @@ test("existing starter results get artwork once, preserving custom rows and imag
   ]);
 });
 
+test("existing temperature tables add Celsius without changing result IDs, odds or notes", async () => {
+  const { weather, tables } = fixture();
+  const updates = [];
+  const custom = {
+    id: "custom",
+    getFlag: () => undefined,
+    results: [{
+      id: "band", type: "text", range: [1, 20], weight: 20,
+      description: "<p>High: 68 °F</p><p>Low: -4 °F</p><p><em>Freezing wind</em></p>",
+    }],
+    async updateEmbeddedDocuments(type, changes) {
+      assert.equal(type, "TableResult");
+      updates.push(...changes);
+      this.results[0].description = changes[0].description;
+    },
+  };
+  tables.push(custom);
+  await weather.saveWeatherTableChoices({ "winter-temperature": custom.id });
+  await weather.ensureForecasts([]);
+  await weather.ensureForecasts([]);
+  assert.equal(updates.length, 1);
+  assert.deepEqual({ ...updates[0] }, {
+    _id: "band",
+    description: "<p>High: 68 °F (20 °C)</p><p>Low: -4 °F (-20 °C)</p><p><em>Freezing wind</em></p>",
+  });
+  assert.deepEqual(custom.results[0].range, [1, 20]);
+  assert.equal(custom.results[0].weight, 20);
+});
+
 test("forecast temperature varies per period and a daytime rare event does not carry into night on Hold", async () => {
   const { weather, tables, drawNames, dice, disableGM } = fixture();
   drawNames.set("summer", ["Roll rare weather", "Clear skies"]);
@@ -482,6 +515,7 @@ test("weather editor groups extreme options and submits changed periods across d
     "./action-coordinator": { isPrimaryGM: () => true },
     "./calendar-weather-data": specs,
     "./calendar-weather": {
+      weatherTemperatureUnit: () => "C",
       weatherOptions: () => choices,
       savedForecasts: () => ({ "2045-09-30": { night: { ...choices[0], temperature: 42 } } }),
       async saveWeatherEdits(edits) { saved = JSON.parse(JSON.stringify(edits)); },
@@ -499,6 +533,7 @@ test("weather editor groups extreme options and submits changed periods across d
     { iso: "2045-10-01", label: "October 1" },
   ]);
   assert.equal(config.title, "Edit Weather");
+  assert.match(config.content, /value="6" aria-label="Night temperature in degrees Celsius"/);
   assert.match(config.content, /<legend>September 30<\/legend>/);
   assert.match(config.content, /<legend>October 1<\/legend>/);
   assert.match(config.content, /<optgroup label="Regular Weather"><option value="1">Light rain<\/option><\/optgroup>/);
@@ -506,9 +541,9 @@ test("weather editor groups extreme options and submits changed periods across d
   assert.match(config.content, /<optgroup label="Extreme Weather"><option value="0">Heavy storm<\/option><option value="2">Dust event<\/option><\/optgroup>/);
   const values = {
     "weather-2045-09-30-night-condition": "2",
-    "weather-2045-09-30-night-temperature": "42",
+    "weather-2045-09-30-night-temperature": "6",
     "weather-2045-10-01-day-condition": "1",
-    "weather-2045-10-01-day-temperature": "68",
+    "weather-2045-10-01-day-temperature": "20",
   };
   await config.buttons.save.callback({
     querySelector: (selector) => ({ value: values[selector.slice(7, -2)] ?? "", validity: { badInput: false } }),

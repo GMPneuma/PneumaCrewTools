@@ -1,11 +1,12 @@
 import { isPrimaryGM } from "./action-coordinator";
-import { WEATHER_TABLES } from "./calendar-weather-data";
+import { temperatureInFahrenheit, temperatureInUnit, WEATHER_TABLES } from "./calendar-weather-data";
 import {
   savedForecasts,
   saveWeatherEdits,
   saveWeatherTableChoices,
   weatherOptions,
   weatherTableChoices,
+  weatherTemperatureUnit,
   type WeatherEdit,
 } from "./calendar-weather";
 import { MODULE_ID } from "./constants";
@@ -114,16 +115,22 @@ export async function editCalendarWeather(
   dates: readonly { iso: string; label: string }[],
 ): Promise<void> {
   if (!isPrimaryGM() || !dates.length) return;
+  const unit = weatherTemperatureUnit();
+  const unitName = unit === "C" ? "Celsius" : "Fahrenheit";
   const forecasts = savedForecasts();
   const days = dates.map(({ iso, label }) => ({
     label,
-    periods: (["day", "night"] as const).map((period) => ({
-      date: iso,
-      period,
-      id: `weather-${iso}-${period}`,
-      choices: weatherOptions(iso, period),
-      current: forecasts[iso]?.[period],
-    })),
+    periods: (["day", "night"] as const).map((period) => {
+      const current = forecasts[iso]?.[period];
+      return {
+        date: iso,
+        period,
+        id: `weather-${iso}-${period}`,
+        choices: weatherOptions(iso, period),
+        current,
+        displayedTemperature: current ? String(temperatureInUnit(current.temperature, unit)) : "",
+      };
+    }),
   }));
   const rows = days.flatMap(({ periods }) => periods);
 
@@ -136,7 +143,7 @@ export async function editCalendarWeather(
             ({ label, periods }) => `<fieldset>
           <legend>${recordEscape(label)}</legend>
           ${periods
-            .map(({ id, period, choices, current }) => {
+            .map(({ id, period, choices, current, displayedTemperature }) => {
               const periodName = period === "day" ? "Day" : "Night";
               const unchanged = current
                 ? `Keep ${recordEscape(current.name)}`
@@ -147,8 +154,8 @@ export async function editCalendarWeather(
                 <option value="">${unchanged}</option>${weatherOptionGroups(choices)}
               </select>
               <label class="pneuma-weather-editor-temperature">
-                <input name="${id}-temperature" type="number" step="1" value="${current?.temperature ?? ""}" aria-label="${periodName} temperature in degrees Fahrenheit">
-                <span aria-hidden="true">°F</span>
+                <input name="${id}-temperature" type="number" step="1" value="${displayedTemperature}" aria-label="${periodName} temperature in degrees ${unitName}">
+                <span aria-hidden="true">°${unit}</span>
               </label>
             </div>`;
             })
@@ -165,7 +172,7 @@ export async function editCalendarWeather(
           icon: "fas fa-save",
           async callback(html) {
             const edits: WeatherEdit[] = [];
-            for (const { date, period, id, choices, current } of rows) {
+            for (const { date, period, id, choices, displayedTemperature } of rows) {
               const selection = html.querySelector<HTMLSelectElement>(
                 `[name="${id}-condition"]`,
               )?.value;
@@ -177,11 +184,11 @@ export async function editCalendarWeather(
                 selection === "" ? undefined : choices[Number(selection)];
               if (selection !== "" && !condition)
                 throw new Error(`Choose a weather type for ${date} ${period}.`);
-              const changedTemperature =
-                input.value !== String(current?.temperature ?? "");
+              const changedTemperature = input.value !== displayedTemperature;
+              const temperature = Number(input.value);
               if (
                 input.validity.badInput ||
-                (changedTemperature && !input.value.trim())
+                (changedTemperature && (!input.value.trim() || !Number.isSafeInteger(temperature)))
               )
                 throw new Error(
                   `Enter a whole-number temperature for ${date} ${period}.`,
@@ -192,7 +199,7 @@ export async function editCalendarWeather(
                   period,
                   condition,
                   temperature: changedTemperature
-                    ? Number(input.value)
+                    ? temperatureInFahrenheit(temperature, unit)
                     : undefined,
                 });
               }

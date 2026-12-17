@@ -8,6 +8,8 @@ import {
   WARM_EXTREME,
   WEATHER_SEASONS,
   WEATHER_TABLES,
+  temperatureInUnit,
+  type TemperatureUnit,
   type WeatherTableKey,
 } from "./calendar-weather-data";
 import { weatherIconImage } from "./calendar-weather-icons";
@@ -34,6 +36,7 @@ type WeatherTableChoices = Partial<Record<WeatherTableKey, string>>;
 
 const FORECAST_SETTING = "calendarForecast";
 const TABLE_SETTING = "calendarWeatherTables";
+const TEMPERATURE_SETTING = "calendarWeatherTemperatureUnit";
 const FOLDER_NAME = "CrewTools Weather";
 const TABLE_FLAG = "calendarWeatherTable";
 const RARE_RESULT = "roll rare weather";
@@ -57,6 +60,7 @@ const COASTAL_FOG: WeatherCondition = {
 };
 let queue: Promise<unknown> = Promise.resolve();
 let starterTablesChecked = false;
+const temperatureTablesChecked = new WeakSet<FoundryRollTable>();
 
 function serialize<T>(operation: () => Promise<T>): Promise<T> {
   const task = queue.then(operation);
@@ -84,6 +88,20 @@ export function registerWeather(
     default: {},
     onChange: onTableChange,
   });
+  game.settings.register(MODULE_ID, TEMPERATURE_SETTING, {
+    name: "Weather Temperature Unit",
+    hint: "Choose the temperature unit for your campaign calendar and weather editor.",
+    scope: "user",
+    config: true,
+    type: String,
+    default: "F",
+    choices: { F: "Fahrenheit (°F)", C: "Celsius (°C)" },
+    onChange: onForecastChange,
+  });
+}
+
+export function weatherTemperatureUnit(): TemperatureUnit {
+  return game.settings.get(MODULE_ID, TEMPERATURE_SETTING) === "C" ? "C" : "F";
 }
 
 export function savedForecasts(): Forecasts {
@@ -290,6 +308,27 @@ async function ensureWeatherTables(
   }
 }
 
+async function updateTemperatureTables(choices: WeatherTableChoices): Promise<void> {
+  const keys = WEATHER_TABLES.filter(({ key }) => key.endsWith("-temperature")).map(({ key }) => key);
+  const configured = new Set(keys.map((key) => choices[key]).filter(Boolean));
+  for (const table of game.tables) {
+    if (!isPrimaryGM()) return;
+    if (temperatureTablesChecked.has(table) ||
+        (!configured.has(table.id) && !keys.some((key) => table.getFlag(MODULE_ID, TABLE_FLAG) === key))) continue;
+    const updates = [];
+    for (const result of table.results ?? []) {
+      if (result.type !== "text" || !result.id || !result.description) continue;
+      const description = result.description.replace(
+        /(^|>)([ \t]*(?:High|Low)[ \t]*:[ \t]*)([+-]?\d+)(?:[ \t]*(?:°|&deg;|&#176;)?[ \t]*F)?(?=[ \t]*(?:<|$))/gim,
+        (_line, prefix, label, value) => `${prefix}${label}${value} °F (${temperatureInUnit(Number(value), "C")} °C)`,
+      );
+      if (description !== result.description) updates.push({ _id: result.id, description });
+    }
+    if (updates.length) await table.updateEmbeddedDocuments("TableResult", updates);
+    temperatureTablesChecked.add(table);
+  }
+}
+
 function asCondition(
   result: FoundryTableResult,
   special: boolean,
@@ -342,16 +381,14 @@ async function rollTemperatureBand(
   choices: WeatherTableChoices,
 ) {
   const { result, table } = await rollWeatherResult(key, choices);
-  const values = [
-    ...tableResultText(result).matchAll(
-      /^[ \t]*(High|Low)[ \t]*:[ \t]*([+-]?\d+)(?:[ \t]*°?[ \t]*F)?[ \t]*$/gim,
-    ),
-  ];
+  const values = tableResultText(result).split("\n").map((line) =>
+    line.match(/^\s*(High|Low)\s*:\s*([+-]?\d+)(?:\s*°?\s*F(?:\s*\(\s*[+-]?\d+\s*°?\s*C\s*\))?)?\s*$/i),
+  );
   const high = Number(
-    values.find((value) => value[1]?.toLowerCase() === "high")?.[2],
+    values.find((value) => value?.[1]?.toLowerCase() === "high")?.[2],
   );
   const low = Number(
-    values.find((value) => value[1]?.toLowerCase() === "low")?.[2],
+    values.find((value) => value?.[1]?.toLowerCase() === "low")?.[2],
   );
   if (!Number.isSafeInteger(high) || !Number.isSafeInteger(low) || high < low)
     throw new Error(
@@ -463,6 +500,9 @@ export function ensureForecasts(dates: readonly string[]): Promise<void> {
     if (!isPrimaryGM()) return;
     const choices = weatherTableChoices();
     await ensureWeatherTables(choices);
+    await updateTemperatureTables(choices).catch((error) =>
+      console.warn(MODULE_ID + " | Updating weather temperature labels", error),
+    );
     if (!isPrimaryGM()) return;
     const saved = savedForecasts();
     const updated = { ...saved };

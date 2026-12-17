@@ -3,7 +3,8 @@ import { isPrimaryGM as primaryGM } from "./action-coordinator";
 import { CrewToolsForm } from "./foundry-form";
 import { MODULE_ID } from "./constants";
 import { calendarHolidays, registerCalendarHolidays } from "./calendar-holidays";
-import { ensureForecasts, registerWeather, savedForecasts } from "./calendar-weather";
+import { ensureForecasts, registerWeather, savedForecasts, weatherTemperatureUnit } from "./calendar-weather";
+import { temperatureInUnit } from "./calendar-weather-data";
 import { weatherIconImage } from "./calendar-weather-icons";
 import { editCalendarWeather, registerCalendarWeatherMenu } from "./calendar-weather-settings";
 import {
@@ -254,6 +255,8 @@ class CampaignWeekWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const today = parseDate(current);
     const holidays = new Map(calendarHolidays().map((holiday) => [holiday.date, holiday]));
     const forecasts = savedForecasts();
+    const unit = weatherTemperatureUnit();
+    const unitName = unit === "C" ? "Celsius" : "Fahrenheit";
     return {
       ...context,
       canManage,
@@ -274,6 +277,7 @@ class CampaignWeekWindow extends HandlebarsApplicationMixin(ApplicationV2) {
             const night = period === "night";
             const icon = weather?.icon ?? (night ? "fa-moon" : "fa-sun");
             const condition = weather?.name ?? "Awaiting forecast";
+            const temperature = weather && temperatureInUnit(weather.temperature, unit);
             return {
               period,
               label: night ? "Night" : "Day",
@@ -282,8 +286,8 @@ class CampaignWeekWindow extends HandlebarsApplicationMixin(ApplicationV2) {
               iconImage: weather?.image ?? (weather && weatherIconImage(icon, condition, period, weather.special)),
               condition,
               tooltip: weather?.note ? `${condition} — ${weather.note}` : condition,
-              temperature: weather ? `${weather.temperature}°` : "—",
-              temperatureLabel: weather ? `${weather.temperature} degrees Fahrenheit` : "Temperature unavailable",
+              temperature: weather ? `${temperature}°${unit}` : "—",
+              temperatureLabel: weather ? `${temperature} degrees ${unitName}` : "Temperature unavailable",
               special: weather?.special === true,
               pending: !weather,
             };

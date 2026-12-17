@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.4 - 2026-12-17
+
+- Add a per-user Fahrenheit or Celsius setting for the Campaign Calendar and weather editor. Seasonal temperature RollTables show both units.
+- Keep the Campaign Calendar's Pneuma Hub background and text colors when a light window theme is active.
+
 ## 2.0.3 - 2026-12-16
 
 - Close the Crew HUD map and weather panels when the NETTools Netrunner panel opens in the shared dock.
