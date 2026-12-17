@@ -172,6 +172,10 @@ try {
   assert.equal(await list.evaluate(el => getComputedStyle(el).flexDirection), "row", "the redrawn native menu controls its own orientation");
   await checkPopupPlacement();
 
+  await mapPage.evaluate(() => document.dispatchEvent(new Event("pneumaCrewNetrunnerOpened")));
+  assert.equal(await maps.getAttribute("aria-expanded"), "false");
+  assert.equal(await nav.isVisible(), false);
+  await maps.evaluate(el => el.click());
   await maps.press("Escape");
   assert.equal(await nav.isVisible(), false);
   await mapPage.evaluate(() => window.setMapSetting("replaceMapControl", false));

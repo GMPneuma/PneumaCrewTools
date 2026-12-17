@@ -485,6 +485,7 @@ export function registerCampaignCalendar(
   registerCalendarWeatherMenu();
   document.addEventListener("pneumaCrewMapOpened", closeCampaignWeek);
   document.addEventListener("pneumaCrewBiomonitorOpened", closeCampaignWeek);
+  document.addEventListener("pneumaCrewNetrunnerOpened", closeCampaignWeek);
   // User preference applies immediately and never changes the campaign clock.
   game.settings.register(MODULE_ID, HIDE_HUD_SETTING, {
     name: "Hide Crew Tools HUD",

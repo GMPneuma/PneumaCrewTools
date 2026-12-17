@@ -124,6 +124,7 @@ export function refreshCrewHud(): void {
 export function registerCrewHud(): void {
   document.addEventListener("pneumaCrewBiomonitorOpened", closeSceneList);
   document.addEventListener("pneumaCrewWeatherOpened", closeSceneList);
+  document.addEventListener("pneumaCrewNetrunnerOpened", closeSceneList);
   game.settings.register(MODULE_ID, "replaceMapControl", {
     name: "Replace Foundry Map Control Button",
     hint: "Use the Crew HUD button to open Foundry's scene navigation beside the HUD.",

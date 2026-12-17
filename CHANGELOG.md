@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3 - 2026-12-16
+
+- Close the Crew HUD map and weather panels when the NETTools Netrunner panel opens in the shared dock.
+
 ## 2.0.2 - 2026-12-16
 
 - Batch Crew HUD layout updates during resize, UI scale changes, and scene navigation updates. Refresh popup positions when their layout changes.
