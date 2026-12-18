@@ -1,4 +1,6 @@
 import { registerServerRooms } from "./hq-server-room";
+import { registerCharacterTotals } from "./character-totals";
+import { registerIpLedgerTotal } from "./ip-ledger-total";
 import { registerResourceLock } from "./resource-lock";
 import { unresolvedPayoutAttempts } from "./payout-attempts";
 import { registerCleanupSettings } from "./cleanup-settings";
@@ -55,6 +57,8 @@ Hooks.once("init", () => {
   console.info(`${MODULE_ID} | Initializing`);
 
   registerActorExclusions();
+  registerCharacterTotals();
+  registerIpLedgerTotal();
   registerFactions();
   registerPharmaTransfers();
   // Register the shared die preference before any teammate checks.

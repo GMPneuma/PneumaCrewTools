@@ -2,6 +2,10 @@
 
 Crew management tools for Foundry VTT v13 and the Cyberpunk RED Core system.
 
+On character sheets, **Skills (86)** shows total skill points, counting difficult skills twice. **Role (Stats 62)** shows the sum of the ten base STATs using maximum LUCK and EMP. These example totals exclude temporary bonuses.
+
+The Improvement Points ledger shows **Total IP awarded** below the current balance. It sums recorded increases, including Crew Tools payouts. Spending and manual balance resets do not affect it. Deleting an award or clearing the ledger removes that history from the total.
+
 Local performance updates: HUD exclusion data is computed once per refresh. HQ server-room synchronization batches queued changes, ignores unrelated Actor updates before Journal lookup, and skips unchanged ownership writes. Map/HUD resize notifications coalesce per animation frame, and unchanged map-position CSS properties are not rewritten. Live Foundry verification pending.
 
 Version 1.0.10 includes payouts, downtime projects, shared headquarters, IP spending

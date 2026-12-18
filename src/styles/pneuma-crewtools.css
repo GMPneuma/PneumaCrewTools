@@ -6,6 +6,15 @@
   font-style: normal;
   font-display: swap;
 }
+.actor-sheet.character .pneuma-crewtools-tab-total {
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.application.ledger .ledger-grid:has(.pneuma-ip-awarded) {
+  grid-template-rows: minmax(5rem, max-content) minmax(0, 1fr);
+}
+
 /* Module styles belong under the .pneuma-crewtools namespace. */
 .pneuma-crewtools {
   --pneuma-accent: #8f2028;

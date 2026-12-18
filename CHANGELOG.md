@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.5 - 2026-12-18
+
+- Show skill points on the Skills tab, counting difficult skills twice. Show base STAT points on the Role tab using maximum LUCK and EMP.
+- Show **Total IP awarded** below the Improvement Points balance. The total includes all recorded increases, including Crew Tools payouts. Spending and balance resets leave it unchanged. Deleted or cleared entries no longer count.
+
 ## 2.0.4 - 2026-12-17
 
 - Add a per-user Fahrenheit or Celsius setting for the Campaign Calendar and weather editor. Seasonal temperature RollTables show both units.

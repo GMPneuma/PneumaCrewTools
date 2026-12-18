@@ -44,6 +44,15 @@ declare class FoundryContextMenu {
 }
 
 declare const Hooks: {
+  on(
+    event: "renderCPRLedger",
+    callback: (ledger: { actor: FoundryActor; propName: string }, root: HTMLElement) => void,
+  ): number;
+  on(event: "closeCPRLedger", callback: (ledger: object) => void): number;
+  on(
+    event: "renderCPRCharacterActorSheet",
+    callback: (sheet: { actor: FoundryActor }, root: HTMLElement) => void,
+  ): number;
   on(event: "renderSceneControls" | "renderSceneNavigation", callback: () => void): number;
   on(
     event: "userConnected",
@@ -253,6 +262,8 @@ interface FoundryActiveEffect {
   update(data: Record<string, unknown>): Promise<unknown>;
 }
 interface FoundryActor {
+  _source?: { system?: unknown };
+  itemTypes?: { skill?: FoundryItem[] };
   effects?: Iterable<FoundryActiveEffect>;
   createEmbeddedDocuments(
     type: "ActiveEffect",
@@ -298,6 +309,7 @@ interface FoundryActor {
 }
 
 interface FoundryItem {
+  _source?: { system?: unknown };
   ownership?: Record<string, number>;
   getFlag?(namespace: string, key: string): unknown;
   snort?(): Promise<unknown>;
