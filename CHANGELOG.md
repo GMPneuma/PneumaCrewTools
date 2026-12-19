@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.6 - 2026-12-18
+
+- Replace the calendar date form with a keyboard-accessible month grid that shows holidays. Keep advancing days as a separate action.
+- Combine six-day weather editing and holiday management in the **Weather & Holidays** window.
+- Use a consistent Gregorian date based on UTC world time for Simple Calendar Reborn integration. If an older world shows the wrong date, the GM can set the intended date once with **Edit Date**.
+
 ## 2.0.5 - 2026-12-18
 
 - Show skill points on the Skills tab, counting difficult skills twice. Show base STAT points on the Role tab using maximum LUCK and EMP.

@@ -1,14 +1,4 @@
-/** Date-only Gregorian adapter. Native components count months/days from zero. */
-export interface CalendarComponents {
-  year: number;
-  month: number;
-  dayOfMonth: number;
-}
-export interface NativeCalendar {
-  years: { yearZero?: number };
-  timeToComponents(time: number): CalendarComponents;
-  componentsToTime(components: { year: number; day: number }): number;
-}
+/** Foundry world time is elapsed seconds since 1970-01-01 00:00 UTC in Crew Tools. */
 export const DAY_SECONDS = 86400;
 
 export function parseDate(value: string): Date {
@@ -35,35 +25,12 @@ export function shiftDate(value: string, days: number): string {
   return result;
 }
 
-export function shimDate(time: number): string {
+export function worldDate(time: number): string {
   const value = new Date(time * 1000).toISOString().slice(0, 10);
   parseDate(value);
   return value;
 }
-export function nativeDate(calendar: NativeCalendar, time: number): string {
-  const parts = calendar.timeToComponents(time);
-  const year = parts.year + (calendar.years.yearZero ?? 0);
-  const result = `${String(year).padStart(4, "0")}-${String(parts.month + 1).padStart(2, "0")}-${String(parts.dayOfMonth + 1).padStart(2, "0")}`;
-  parseDate(result);
-  return result;
-}
-
-export function nativeTime(calendar: NativeCalendar, value: string): number {
-  const date = parseDate(value);
-  const start = parseDate(`${value.slice(0, 4)}-01-01`);
-  const result = calendar.componentsToTime({
-    year: date.getUTCFullYear() - (calendar.years.yearZero ?? 0),
-    day: (date.getTime() - start.getTime()) / (DAY_SECONDS * 1000),
-  });
-  if (!Number.isFinite(result) || nativeDate(calendar, result) !== value)
-    throw new Error(
-      "The native calendar does not match this Gregorian date. Check the world's calendar configuration.",
-    );
-  return result;
-}
 
 export function getCampaignDate(): string {
-  return game.time.calendar
-    ? nativeDate(game.time.calendar, game.time.worldTime)
-    : shimDate(game.time.worldTime);
+  return worldDate(game.time.worldTime);
 }

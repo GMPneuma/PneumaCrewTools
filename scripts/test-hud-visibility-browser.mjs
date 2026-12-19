@@ -215,7 +215,7 @@ try {
           "./calendar-weather": { registerWeather() {} },
           "./calendar-weather-settings": { registerCalendarWeatherMenu() {} },
           "./calendar-date": {
-            shimDate: () => "2045-01-01",
+            getCampaignDate: () => "2045-01-01",
             parseDate: (v) => new Date(v + "T00:00:00Z"),
           },
         };

@@ -41,28 +41,25 @@ test("Gregorian boundaries include leap centuries and reject invalid input", () 
   assert.throws(() => api.shiftDate("9999-12-31", 1));
   assert.throws(() => api.shiftDate("2045-01-01", 0.5));
 });
-test("shim crosses midnight independently of local timezone and handles negative time", () => {
-  assert.equal(api.shimDate(Date.UTC(2045, 0, 1) / 1000 + 90000), "2045-01-02");
-  assert.equal(api.shimDate(Date.UTC(2045, 0, 1) / 1000 + 81000), "2045-01-01");
-  assert.equal(api.shimDate(Date.UTC(2045, 0, 1) / 1000 - 1), "2044-12-31");
+test("world time uses the Unix epoch, including negative seconds", () => {
+  assert.equal(api.worldDate(0), "1970-01-01");
+  assert.equal(api.worldDate(-1), "1969-12-31");
+  assert.equal(api.worldDate(86399), "1970-01-01");
+  assert.equal(api.worldDate(86400), "1970-01-02");
+  assert.equal(api.worldDate(2732918400), "2056-08-08");
 });
-test("native adapter respects epoch and zero-based month/day components", () => {
-  const calls = [];
-  const native = {
-    years: { yearZero: 2000 },
-    componentsToTime(parts) {
-      calls.push(parts);
-      return 123;
-    },
-    timeToComponents(time) {
-      assert.equal(time, 123);
-      return { year: 48, month: 1, dayOfMonth: 28 };
-    },
-  };
-  assert.equal(api.nativeDate(native, 123), "2048-02-29");
-  assert.equal(api.nativeTime(native, "2048-02-29"), 123);
-  assert.equal(calls[0].year, 48);
-  assert.equal(calls[0].day, 59);
-  native.timeToComponents = () => ({ year: 48, month: 2, dayOfMonth: 0 });
-  assert.throws(() => api.nativeTime(native, "2048-02-29"), /does not match/);
+
+test("Gregorian dates round-trip across leap years and centuries", () => {
+  for (const year of [2000, 2055, 2056, 2057, 2100]) {
+    for (
+      let ms = Date.UTC(year, 0);
+      ms < Date.UTC(year + 1, 0);
+      ms += 86400000
+    ) {
+      const value = new Date(ms).toISOString().slice(0, 10);
+      const seconds = api.parseDate(value).getTime() / 1000;
+      assert.equal(seconds, ms / 1000);
+      assert.equal(api.worldDate(seconds + 86399), value);
+    }
+  }
 });

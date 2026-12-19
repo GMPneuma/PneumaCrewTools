@@ -29,8 +29,10 @@ The [v2.0.0 release manifest](https://github.com/GMPneuma/PneumaCrewTools/releas
 ## Campaign calendar
 
 A small shared date display provides GM controls to set the campaign date and
-advance days. The date comes from Foundry world time.
-No calendar Journal is required or created.
+advance days. Crew Tools reads Foundry world time as seconds since January 1,
+1970 UTC. If an older world's date looks wrong, use **Edit Date** to set it
+once. Check active timers before making a large change. With Simple Calendar
+Reborn, use its Gregorian preset and **Third Party Module** mode.
 See [calendar usage, compatibility, and validation](docs/calendar.md).
 
 ## Development

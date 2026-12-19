@@ -5,6 +5,9 @@ import Handlebars from "handlebars";
 import ts from "typescript";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+const calendarTemplate = Handlebars.precompile(
+  fs.readFileSync(new URL("../static/templates/calendar.hbs", import.meta.url), "utf8"),
+);
 const weekTemplate = Handlebars.precompile(
   fs.readFileSync(new URL("../static/templates/calendar-week.hbs", import.meta.url), "utf8"),
 );
@@ -50,7 +53,8 @@ try {
     viewport: { width: 1280, height: 800 },
   });
   await page.addScriptTag({ path: require.resolve("handlebars/dist/handlebars.runtime.js") });
-  await page.evaluate(({ sources, weekTemplate, holidayTemplate, weatherTemplate }) => {
+  await page.evaluate(({ sources, calendarTemplate, weekTemplate, holidayTemplate, weatherTemplate }) => {
+    Handlebars.registerHelper("disabled", value => value ? "disabled" : "");
     Handlebars.registerHelper("selectOptions", (choices, { hash }) =>
       new Handlebars.SafeString(Object.entries(choices).map(([value, label]) =>
         new Option(label, value, value === hash.selected).outerHTML,
@@ -58,6 +62,7 @@ try {
     );
     const templates = Object.fromEntries(
       Object.entries({
+        "pneuma-crewtools-calendar-form": calendarTemplate,
         "pneuma-crewtools-calendar-week": weekTemplate,
         "pneuma-crewtools-calendar-holidays": holidayTemplate,
         "pneuma-crewtools-calendar-weather": weatherTemplate,
@@ -81,20 +86,24 @@ try {
       const modules = {
         "./constants": { MODULE_ID: "pneuma-crewtools" },
         "./crew-dialog": {
-          crewDialog(config) {
+          crewDialog(config, options) {
             return {
               async render() {
                 const element = document.createElement("form");
                 element.id = "weather-edit-dialog";
-                element.innerHTML = config.content;
+                element.style.width = options.width + "px";
+                element.className = options.classes.join(" ");
+                element.innerHTML = '<div class="pneuma-crew-dialog-body">' + config.content + '</div>';
+                config.render?.(element);
                 const submit = document.createElement("button");
                 submit.type = "submit";
                 submit.textContent = config.buttons.save.label;
                 element.append(submit);
                 element.onsubmit = async (event) => {
                   event.preventDefault();
-                  await config.buttons.save.callback(element);
-                  element.remove();
+                  window.pendingSave = config.buttons.save.callback(element)
+                    .then(() => element.remove())
+                    .catch(error => ui.notifications.error(error.message));
                 };
                 document.body.append(element);
               },
@@ -118,20 +127,10 @@ try {
       await api.readyCampaignCalendar();
     };
     window.nativeClock = () => {
-      const epoch = Date.UTC(2000, 0, 1) / 1000;
       game.time.calendar = {
         years: { yearZero: 2000 },
-        timeToComponents(time) {
-          const d = new Date((time + epoch) * 1000);
-          return {
-            year: d.getUTCFullYear() - 2000,
-            month: d.getUTCMonth(),
-            dayOfMonth: d.getUTCDate() - 1,
-          };
-        },
-        componentsToTime({ year, day }) {
-          return Date.UTC(year + 2000, 0, day + 1) / 1000 - epoch;
-        },
+        timeToComponents() { throw Error("Do not read native calendar dates"); },
+        componentsToTime() { throw Error("Do not convert through the native calendar"); },
       };
       game.time.set = async (value) => {
         calls.set++;
@@ -218,7 +217,15 @@ try {
         }
       }
       window.foundry = {
-        applications: { api: { ApplicationV2, HandlebarsApplicationMixin: (base) => base } },
+        applications: {
+          api: { ApplicationV2, HandlebarsApplicationMixin: (base) => base },
+          handlebars: {
+            async renderTemplate(path, data) {
+              assert(path.endsWith("/templates/calendar-holidays.hbs"), "uses holiday template");
+              return templates["pneuma-crewtools-calendar-holidays"](data);
+            },
+          },
+        },
         data: { fields: { ColorField: class ColorField {} } },
         dice: { Roll: class { async evaluate() { return { total: 0 }; } } },
         documents: {
@@ -252,7 +259,8 @@ try {
           register(_namespace, key, config) {
             if (key === "hideCrewHud") return;
             const personal = key === "calendarWeatherTemperatureUnit";
-            assert(config.scope === (personal ? "user" : "world") && config.config === personal, "the temperature unit is personal and calendar data is shared");
+            assert(config.scope === (personal ? "user" : "world") && config.config === personal, "only the temperature unit is configurable");
+            assert(!/epoch|1970/i.test(key), "no calendar epoch settings");
             settings.set(key, config);
           },
           registerMenu(_namespace, key, config) {
@@ -301,7 +309,7 @@ try {
       await install();
       await weather.ensureForecasts([]);
     };
-  }, { sources, weekTemplate, holidayTemplate, weatherTemplate });
+  }, { sources, calendarTemplate, weekTemplate, holidayTemplate, weatherTemplate });
   const check = async (name, test) => {
     await page.evaluate(test);
     console.log(`PASS ${name}`);
@@ -357,19 +365,62 @@ try {
     assert(game.time.worldTime === before, "failed write doesn't change time");
     fail.clock = false;
   });
-  await check("native calendar reads and writes Foundry time", async () => {
+  await check("Foundry calendar configuration does not change the Unix epoch", async () => {
     await reset({ native: true });
-    assert(
-      api.getCampaignDate() === "2000-01-01" && calls.advance === 0,
-      "native initial clock unchanged",
-    );
-    await api.setCampaignDate("2077-01-01");
-    assert(
-      api.getCampaignDate() === "2077-01-01" && calls.set === 1,
-      "native set date",
-    );
+    assert(api.getCampaignDate() === "1970-01-01" && !calls.advance && !calls.set, "initial clock unchanged");
+    await api.setCampaignDate("2056-02-28");
+    await game.time.advance(43200);
+    const before = game.time.worldTime;
     await api.advanceCampaignDays(1);
-    assert(api.getCampaignDate() === "2077-01-02", "native advance");
+    assert(game.time.worldTime === before + 86400 && api.getCampaignDate() === "2056-02-29", "leap day at noon");
+    await game.time.advance(86400);
+    assert(api.getCampaignDate() === "2056-03-01", "external advances follow the same clock");
+  });
+  await check("older worlds leave the clock alone until the GM sets the campaign date", async () => {
+    const before = (2056 * 365 + 58) * 86400 + 43200;
+    await reset({ time: before, native: true });
+    assert(game.time.worldTime === before && !calls.set && !calls.advance, "no automatic migration");
+    assert(api.getCampaignDate() === new Date(before * 1000).toISOString().slice(0, 10), "old clock uses 1970 too");
+    const form = new api.CampaignCalendarForm();
+    await form._updateObject(new Event("submit"), { year: "2056", month: "8", day: "8" });
+    assert(api.getCampaignDate() === "2056-08-08" && calls.set === 1, "GM sets the date once");
+    assert(game.time.worldTime === 2732918400, "matches Reborn Gregorian seconds");
+    await install();
+    assert(api.getCampaignDate() === "2056-08-08" && calls.set === 1, "reload preserves corrected clock");
+  });
+  await check("month picker selects dates without changing time until Set Date", async () => {
+    const time = Date.UTC(2056, 0, 31) / 1000;
+    await reset({ time, holidays: [{ date: "2056-02-14", text: "Night Market", icon: "fa-star" }] });
+    const form = new api.CampaignCalendarForm();
+    await form.render({ force: true });
+    const field = selector => form.element.querySelector(selector);
+    assert(field('[aria-current="date"]').dataset.day === "31", "current campaign date");
+    field('[data-day="31"]').dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    assert(field('[aria-pressed="true"]').dataset.day === "1" && field('[name="month"]').value === "2", "arrow keys cross month boundaries");
+    field('[data-day="1"]').dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    field('[data-month-step="1"]').click();
+    assert(field('[aria-pressed="true"]').dataset.day === "29" && !field('[data-day="30"]'), "clamps to leap February");
+    assert(field(".has-holiday").title.includes("Night Market"), "holiday tooltip");
+    field('[name="year"]').value = "2055";
+    field('[name="year"]').dispatchEvent(new Event("change"));
+    assert(!field('[data-day="29"]') && field('[name="day"]').value === "28", "non-leap February");
+    field('[name="year"]').value = "2056";
+    field('[name="month"]').value = "8";
+    field('[name="month"]').dispatchEvent(new Event("change"));
+    field('[data-day="8"]').click();
+    assert(game.time.worldTime === time, "month navigation and day selection only preview");
+    form.element.requestSubmit();
+    await pendingSave;
+    assert(api.getCampaignDate() === "2056-08-08", "Set Date uses selected cell");
+    field('[data-day="22"]').click();
+    field('[name="days"]').value = "3";
+    field('[data-calendar-advance]').click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert(api.getCampaignDate() === "2056-08-11", "Advance Days remains independent");
+    field('[name="days"]').value = "2";
+    field('[name="days"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert(api.getCampaignDate() === "2056-08-13", "Enter in Days advances the current date");
   });
   await check("date form retains controls and HUD opens the campaign week", async () => {
     await reset();
@@ -464,14 +515,27 @@ try {
     const nextDate = "2078-01-04";
     const dayBefore = JSON.stringify(weather.savedForecasts()[date].day);
     document.querySelector("[data-calendar-edit-weather]").click();
+    await new Promise(resolve => setTimeout(resolve, 0));
     const dialog = document.getElementById("weather-edit-dialog");
-    assert(dialog.querySelectorAll("fieldset").length === 6, "one editor contains every displayed date");
+    assert(dialog.querySelectorAll(".pneuma-weather-day").length === 6, "one editor contains every displayed date");
+    dialog.querySelector("[data-holiday-add]").click();
+    dialog.querySelector('[name="text"]').value = "Festival";
+    dialog.querySelector('[name="icon"]').value = "fa-gift";
     const select = dialog.querySelector(`[name="weather-${date}-night-condition"]`);
     assert(![...select.options].some((option) => /blackout/i.test(option.textContent)), "blackout is absent from the starter weather");
     select.value = [...select.options].find((option) => option.textContent === "Acid Rain").value;
     dialog.querySelector(`[name="weather-${date}-night-temperature"]`).value = "48";
     dialog.querySelector(`[name="weather-${nextDate}-day-temperature"]`).value = "62";
+    dialog.querySelector("[data-holiday-add]").click();
+    dialog.querySelector('[data-holiday-row]:last-child [name="text"]').value = "Duplicate";
     dialog.requestSubmit();
+    await pendingSave;
+    assert(!holidays.length && messages.at(-1).text.includes("already scheduled") && dialog.isConnected, "holiday validation leaves editor open");
+    assert(weather.savedForecasts()[date].night.temperature !== 48, "invalid holiday prevents weather changes");
+    dialog.querySelector("[data-holiday-row]:last-child [data-holiday-remove]").click();
+    dialog.requestSubmit();
+    await pendingSave;
+    assert(holidays.length === 1 && holidays[0].text === "Festival" && holidays[0].icon === "fa-gift", "combined save includes holiday");
     await weather.ensureForecasts([]);
     const saved = weather.savedForecasts()[date];
     assert(JSON.stringify(saved.day) === dayBefore, "editing night leaves daytime alone");
@@ -482,10 +546,15 @@ try {
     squall.img = "worlds/test/weather/caustic.png";
     assert(saved.night.image.endsWith("/extreme-rain.png"), "editing a result image leaves the saved forecast intact");
     document.querySelector("[data-calendar-edit-weather]").click();
+    await new Promise(resolve => setTimeout(resolve, 0));
     const reopened = document.getElementById("weather-edit-dialog");
+    assert(reopened.querySelector('[name="text"]').value === "Festival", "saved holidays reload");
+    reopened.querySelector("[data-holiday-remove]").click();
     const currentCondition = reopened.querySelector(`[name="weather-${date}-night-condition"]`);
     currentCondition.value = [...currentCondition.options].find((option) => option.textContent === "Acid Rain").value;
     reopened.requestSubmit();
+    await pendingSave;
+    assert(!holidays.length, "combined save removes holiday");
     await weather.ensureForecasts([]);
     assert(weather.savedForecasts()[date].night.image === squall.img, "saving a period again picks up the replacement image");
     const starter = game.tables.find((table) => table.getFlag("pneuma-crewtools", "calendarWeatherTable") === "winter");

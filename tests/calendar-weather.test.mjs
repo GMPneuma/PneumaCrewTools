@@ -513,6 +513,9 @@ test("weather editor groups extreme options and submits changed periods across d
   let config, saved;
   const editor = load("calendar-weather-settings", {}, {
     "./action-coordinator": { isPrimaryGM: () => true },
+    "./calendar-holidays": {
+      embeddedHolidayEditor: async () => ({ content: "<div>Holidays</div>", prepareSave() {} }),
+    },
     "./calendar-weather-data": specs,
     "./calendar-weather": {
       weatherTemperatureUnit: () => "C",
@@ -532,10 +535,11 @@ test("weather editor groups extreme options and submits changed periods across d
     { iso: "2045-09-30", label: "September 30" },
     { iso: "2045-10-01", label: "October 1" },
   ]);
-  assert.equal(config.title, "Edit Weather");
+  assert.equal(config.title, "Weather & Holidays");
+  assert.match(config.content, /<div>Holidays<\/div>/);
   assert.match(config.content, /value="6" aria-label="Night temperature in degrees Celsius"/);
-  assert.match(config.content, /<legend>September 30<\/legend>/);
-  assert.match(config.content, /<legend>October 1<\/legend>/);
+  assert.match(config.content, /<strong>September 30<\/strong>/);
+  assert.match(config.content, /<strong>October 1<\/strong>/);
   assert.match(config.content, /<optgroup label="Regular Weather"><option value="1">Light rain<\/option><\/optgroup>/);
   assert.match(config.content, /<option value="">Keep Heavy storm<\/option><optgroup/);
   assert.match(config.content, /<optgroup label="Extreme Weather"><option value="0">Heavy storm<\/option><option value="2">Dust event<\/option><\/optgroup>/);

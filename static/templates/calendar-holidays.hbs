@@ -11,15 +11,21 @@
       <button type="button" data-holiday-remove title="Remove holiday" aria-label="Remove holiday"><i class="fas fa-trash" aria-hidden="true"></i></button>
     </div>
   {{/inline}}
+  {{#if embedded}}
+    <div class="pneuma-holiday-heading">
+      <strong><i class="fas fa-calendar-days" aria-hidden="true"></i> Holidays</strong>
+      <button type="button" data-holiday-add><i class="fas fa-plus" aria-hidden="true"></i> Add Holiday</button>
+    </div>
+  {{/if}}
   <div class="pneuma-window-body standard-form">
-    <p class="hint">Set one holiday per campaign date. Choose a suggested icon or enter a solid Font Awesome class such as fa-star.</p>
+    {{#unless embedded}}<p class="hint">Set one holiday per campaign date. Choose a suggested icon or enter a solid Font Awesome class such as fa-star.</p>{{/unless}}
     <div class="pneuma-calendar-holiday-rows" data-holiday-rows>
       {{#each holidays}}{{> holidayRow}}{{/each}}
     </div>
     <template data-holiday-template>{{> holidayRow date="" custom=false icon="fa-star" choice="fa-star" text=""}}</template>
   </div>
-  <footer class="form-footer pneuma-window-actions">
+  {{#unless embedded}}<footer class="form-footer pneuma-window-actions">
     <button type="button" data-holiday-add><i class="fas fa-plus" aria-hidden="true"></i> Add Holiday</button>
     <button type="submit"><i class="fas fa-save" aria-hidden="true"></i> Save Holidays</button>
-  </footer>
+  </footer>{{/unless}}
 </div>

@@ -1,4 +1,5 @@
 import { isPrimaryGM } from "./action-coordinator";
+import { bindHolidayEditor, embeddedHolidayEditor } from "./calendar-holidays";
 import { temperatureInFahrenheit, temperatureInUnit, WEATHER_TABLES } from "./calendar-weather-data";
 import {
   savedForecasts,
@@ -133,15 +134,22 @@ export async function editCalendarWeather(
     }),
   }));
   const rows = days.flatMap(({ periods }) => periods);
+  const holidays = await embeddedHolidayEditor();
 
   await crewDialog(
     {
-      title: "Edit Weather",
+      title: "Weather & Holidays",
+      render: bindHolidayEditor,
       content: `<div class="pneuma-weather-editor">
+        <div class="pneuma-weather-heading" aria-hidden="true">
+          <strong>Date</strong>
+          <strong><i class="fas fa-sun"></i> Day · °${unit}</strong>
+          <strong><i class="fas fa-moon"></i> Night · °${unit}</strong>
+        </div>
         ${days
           .map(
-            ({ label, periods }) => `<fieldset>
-          <legend>${recordEscape(label)}</legend>
+            ({ label, periods }) => `<div class="pneuma-weather-day" role="group" aria-label="${recordEscape(label)}">
+          <strong>${recordEscape(label)}</strong>
           ${periods
             .map(({ id, period, choices, current, displayedTemperature }) => {
               const periodName = period === "day" ? "Day" : "Night";
@@ -149,7 +157,7 @@ export async function editCalendarWeather(
                 ? `Keep ${recordEscape(current.name)}`
                 : "Choose weather";
               return `<div class="pneuma-weather-editor-row">
-              <label for="${id}-condition">${periodName}</label>
+              <span class="pneuma-weather-period">${periodName}</span>
               <select id="${id}-condition" name="${id}-condition" aria-label="${periodName} weather">
                 <option value="">${unchanged}</option>${weatherOptionGroups(choices)}
               </select>
@@ -160,15 +168,15 @@ export async function editCalendarWeather(
             </div>`;
             })
             .join("")}
-        </fieldset>`,
+        </div>`,
           )
           .join("")}
-      </div>`,
+      </div>${holidays.content}`,
       default: "save",
       buttons: {
         cancel: { label: "Cancel" },
         save: {
-          label: "Save Weather",
+          label: "Save Changes",
           icon: "fas fa-save",
           async callback(html) {
             const edits: WeatherEdit[] = [];
@@ -204,11 +212,13 @@ export async function editCalendarWeather(
                 });
               }
             }
+            const saveHolidays = holidays.prepareSave(html);
             await saveWeatherEdits(edits);
+            await saveHolidays?.();
           },
         },
       },
     },
-    { width: 520, height: 560, resizable: true },
+    { width: 780, height: 540, resizable: true, classes: ["pneuma-calendar-editor"] },
   ).render({ force: true });
 }

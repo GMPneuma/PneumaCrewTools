@@ -384,7 +384,6 @@ declare const game: {
   folders: Iterable<FoundryFolder>;
   time: {
     worldTime: number;
-    calendar?: import("./calendar-date").NativeCalendar;
     advance(
       seconds: number,
       options?: Record<string, unknown>,

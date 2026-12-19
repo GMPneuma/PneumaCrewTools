@@ -10,7 +10,6 @@ import { editCalendarWeather, registerCalendarWeatherMenu } from "./calendar-wea
 import {
   DAY_SECONDS,
   getCampaignDate,
-  nativeTime,
   parseDate,
   shiftDate,
 } from "./calendar-date";
@@ -24,6 +23,7 @@ let weatherClosing = false;
 let weatherOperation: Promise<unknown> = Promise.resolve();
 let forecastDate: string | undefined;
 let calendarRevision = 0;
+
 function requireGM(): void {
   if (!game.user?.isGM)
     throw new Error("Only a GM can change the campaign date.");
@@ -56,17 +56,13 @@ function readableCampaignDate(): string | undefined {
 export function setCampaignDate(value: string): Promise<void> {
   return serial(async () => {
     requireGM();
-    parseDate(value);
     await changeDate(value);
   });
 }
 async function changeDate(value: string, remainder = 0): Promise<void> {
-  const target =
-    (game.time.calendar
-      ? nativeTime(game.time.calendar, value)
-      : parseDate(value).getTime() / 1000) + remainder;
+  const target = parseDate(value).getTime() / 1000 + remainder;
   try {
-    if (game.time.calendar && game.time.set) await game.time.set(target);
+    if (game.time.set) await game.time.set(target);
     else await game.time.advance(target - game.time.worldTime);
   } finally {
     renderCalendar();
@@ -98,8 +94,8 @@ export class CampaignCalendarForm extends CrewToolsForm {
   }
   static override DEFAULT_OPTIONS: CrewApplicationOptions = {
     id: "pneuma-crewtools-calendar-form",
-    position: { width: 420, height: "auto" },
-    window: { title: "Modify GameTime Date" },
+    position: { width: 430, height: "auto" },
+    window: { title: "Edit Campaign Date" },
   };
 
   static override PARTS = {
@@ -110,9 +106,7 @@ export class CampaignCalendarForm extends CrewToolsForm {
     const selected = parseDate(current || "2045-01-01");
     const canEdit = primaryGM();
     return {
-      currentDate: current
-        ? `${selected.getUTCMonth() + 1}-${selected.getUTCDate()}-${selected.getUTCFullYear()}`
-        : "Unavailable",
+      currentDate: current ? currentDateFormat.format(selected) : "Unavailable",
       year: selected.getUTCFullYear(),
       day: selected.getUTCDate(),
       months: [
@@ -140,14 +134,19 @@ export class CampaignCalendarForm extends CrewToolsForm {
   }
   override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
-    html
-      ?.querySelector("[data-calendar-advance]")
-      ?.addEventListener("click", () => {
-        const days = Number(
-          html.querySelector<HTMLInputElement>('[name="days"]')?.value,
-        );
-        void this.#perform(() => advanceCampaignDays(days));
+    bindMonthPicker(html);
+    const days = html.querySelector<HTMLInputElement>('[name="days"]');
+    const advance = html.querySelector<HTMLButtonElement>("[data-calendar-advance]");
+    if (days && advance) {
+      advance.addEventListener("click", () => {
+        void this.#perform(() => advanceCampaignDays(days.valueAsNumber));
       });
+      days.addEventListener("keydown", event => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        advance.click();
+      });
+    }
   }
   protected override async _updateObject(
     _event: Event,
@@ -197,6 +196,105 @@ const currentDateFormat = new Intl.DateTimeFormat("en-US", {
   dateStyle: "full",
   timeZone: "UTC",
 });
+
+function bindMonthPicker(root: HTMLElement): void {
+  const grid = root.querySelector<HTMLElement>("[data-month-grid]")!;
+  const month = root.querySelector<HTMLSelectElement>('[name="month"]')!;
+  const year = root.querySelector<HTMLInputElement>('[name="year"]')!;
+  const day = root.querySelector<HTMLInputElement>('[name="day"]')!;
+  const selected = root.querySelector<HTMLElement>("[data-selected-date]")!;
+  const previous = root.querySelector<HTMLButtonElement>('[data-month-step="-1"]')!;
+  const next = root.querySelector<HTMLButtonElement>('[data-month-step="1"]')!;
+  const current = readableCampaignDate();
+  const holidays = new Map(calendarHolidays().map(h => [h.date, h]));
+  const arrows = new Map([["ArrowLeft", -1], ["ArrowRight", 1], ["ArrowUp", -7], ["ArrowDown", 7]]);
+
+  function selectDay(button: HTMLButtonElement, focus: boolean): void {
+    const old = grid.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (old) {
+      old.tabIndex = -1;
+      old.setAttribute("aria-pressed", "false");
+    }
+    day.value = button.dataset.day!;
+    button.tabIndex = 0;
+    button.setAttribute("aria-pressed", "true");
+    selected.textContent = button.dataset.label!;
+    if (focus) button.focus();
+  }
+
+  function draw(step = 0, focusDay = false): void {
+    if (!year.validity.valid) return;
+    const date = new Date(0);
+    date.setUTCFullYear(year.valueAsNumber, Number(month.value) - 1 + step, 1);
+    if (!canForecast(date)) return;
+    year.value = String(date.getUTCFullYear());
+    month.value = String(date.getUTCMonth() + 1);
+    const key = dateKey(date);
+    if (key === grid.dataset.month) {
+      selectDay(grid.querySelector<HTMLButtonElement>(`[data-day="${day.value}"]`)!, focusDay);
+      return;
+    }
+    grid.dataset.month = key;
+    previous.disabled = year.value === "1" && month.value === "1";
+    next.disabled = year.value === "9999" && month.value === "12";
+    const first = date.getUTCDay();
+    date.setUTCMonth(date.getUTCMonth() + 1, 0);
+    const count = date.getUTCDate();
+    day.value = String(Math.min(Number(day.value), count));
+    const cells = document.createDocumentFragment();
+    for (const label of ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]) {
+      const heading = document.createElement("span");
+      heading.textContent = label;
+      cells.append(heading);
+    }
+    for (let n = 1; n <= count; n++) {
+      date.setUTCDate(n);
+      const iso = dateKey(date);
+      const holiday = holidays.get(iso);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.day = String(n);
+      button.textContent = String(n);
+      button.tabIndex = -1;
+      button.setAttribute("aria-pressed", "false");
+      if (n === 1) button.style.gridColumnStart = String(first + 1);
+      if (iso === current) button.setAttribute("aria-current", "date");
+      if (holiday) button.classList.add("has-holiday");
+      const label = currentDateFormat.format(date);
+      button.dataset.label = label;
+      button.title = holiday ? `${label} — ${holiday.text}` : label;
+      button.setAttribute("aria-label", button.title);
+      cells.append(button);
+    }
+    grid.replaceChildren(cells);
+    selectDay(grid.querySelector<HTMLButtonElement>(`[data-day="${day.value}"]`)!, focusDay);
+  }
+
+  previous.addEventListener("click", () => draw(-1));
+  next.addEventListener("click", () => draw(1));
+  month.addEventListener("change", () => draw());
+  year.addEventListener("input", () => {
+    if (year.value.length === 4) draw();
+  });
+  year.addEventListener("change", () => draw());
+  grid.addEventListener("click", (event) => {
+    if (!(event.target instanceof HTMLButtonElement)) return;
+    selectDay(event.target, true);
+  });
+  grid.addEventListener("keydown", (event) => {
+    const delta = arrows.get(event.key);
+    if (!delta || !year.validity.valid) return;
+    event.preventDefault();
+    const date = new Date(0);
+    date.setUTCFullYear(year.valueAsNumber, Number(month.value) - 1, Number(day.value) + delta);
+    if (!canForecast(date)) return;
+    year.value = String(date.getUTCFullYear());
+    month.value = String(date.getUTCMonth() + 1);
+    day.value = String(date.getUTCDate());
+    draw(0, true);
+  });
+  draw();
+}
 
 function calendarDates(today: Date): Date[] {
   return Array.from({ length: 6 }, (_, index) => {
@@ -323,7 +421,7 @@ class CampaignWeekWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       if (!this.#displayedDate) return;
       const dates = calendarDates(parseDate(this.#displayedDate))
         .filter(canForecast)
-        .map((date) => ({ iso: dateKey(date), label: currentDateFormat.format(date) }));
+        .map((date) => ({ iso: dateKey(date), label: `${weekDayFormat.format(date)}, ${cardDateFormat.format(date)}` }));
       void editCalendarWeather(dates).catch(report);
     });
   }

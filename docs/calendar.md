@@ -11,15 +11,14 @@ highlights today's card. A divider separates each date heading from its Day
 and Night forecasts in your selected temperature unit. The HUD docks above the
 scene controls in Foundry's left column.
 
-GMs can open **Module Settings > Pneuma's Crew Tools > Calendar Holidays** to
-schedule one holiday per exact campaign date. Choose an icon, enter its hover
-text, and select **Save Holidays**. Everyone can see the icon and hover text on
-that day's card.
+Choose **Edit Date** to open the month grid. Use the arrows to browse months
+or select a month and enter a year. The gold outline marks the current campaign
+date, cyan marks your selection, and gold dots mark holidays. Hover over a dot
+to see the holiday name. Click a day or use the arrow keys, then choose **Set
+Date** to apply it. Browsing leaves the clock unchanged.
 
-To edit the date, choose **Edit Date** from the calendar. Enter the year, select the
-month, and enter the day, then click **Set date**. This supports jumps forward or
-backward, including between 2045 and 2077. Invalid dates are rejected. The form
-also advances a positive whole number of days.
+**Advance Days** adds a positive whole number of days to the current campaign
+date and preserves the time of day. It ignores any unconfirmed selection.
 
 Players see the date without editing controls. When multiple GMs are connected,
 the active GM with the lowest Foundry User ID handles writes. Controls update
@@ -63,7 +62,7 @@ custom odds and saved forecasts keep their values.
 Use named text results. Set a result's image in Foundry to use that artwork
 on forecast cards. Forecasts save the selected image with their conditions.
 Replacing a result's image affects future rolls. To refresh the image on an
-already saved period, open **Edit Weather**, select the condition again, and save.
+already saved period, open **Weather & Holidays**, select the condition again, and save.
 An optional separate `Icon: fa-cloud` line provides a fallback when the
 result has no image. Other result description text appears on hover. The
 seasonal result **Roll rare weather** uses the Rare Weather table. Night
@@ -94,10 +93,13 @@ seasonal temperature tables show both units. Crew Tools still reads the
 Fahrenheit value for forecasting, so existing custom lines such as `High: 56`
 and `Low: 44` work. A dual-unit line can read `High: 56 °F (13 °C)`.
 
-The first active GM can click **Edit Weather** beside **Edit Date** to edit all
-six displayed dates in one window. Change the condition or
-temperature for any Day or Night row, then click **Save Weather** to apply
-the edits together.
+The first active GM can open **Weather & Holidays** beside **Edit Date**.
+Each of the six forecast dates has separate Day and Night controls for
+conditions and temperature. The holiday manager below the forecast covers
+all dates. Choose **Add Holiday**, enter a date, select an icon and enter the
+holiday name. Each date can have one holiday. **Save Changes** applies both
+weather and holiday edits. The standalone manager is still available under
+**Module Settings → Pneuma's Crew Tools → Calendar Holidays**.
 
 ## Compact Crew Tools HUD
 
@@ -114,21 +116,27 @@ The HUD retains its 132px by 70px metal/glass frame and 10px gap to scene contro
 
 Appearance settings now include HUD Icon Color and HUD Attention Color, using the same native color-picker framework as the date text.
 
-## Native world time is authoritative
+## Simple Calendar Reborn
 
-The date is derived directly from `game.time.worldTime`. There is no calendar
-Journal, date ledger, or separate stored current date. Calendar reads and writes
-never access Journals or module data settings. External world-time changes update
-the display through
-Foundry's time hook; reconnecting reads the current clock.
+Use Reborn's **Gregorian** preset. In its **General Settings**, set **Game World
+Time Integration** to **Third Party Module**. This makes Reborn follow the Foundry
+clock and disables its date controls. Set dates in Crew Tools.
 
-- **Native calendar available:** `game.time.calendar.timeToComponents` and
-  `componentsToTime` perform conversion, accounting for `years.yearZero` and
-  zero-based month/day components. Writes use `game.time.set` when available.
-  Dates must round-trip through the configured native calendar; this feature
-  targets Gregorian Cyberpunk dates, not arbitrary fantasy calendars.
-- **Gregorian fallback:** When Foundry supplies no calendar instance, the adapter
-  uses UTC with 1970-01-01 as time zero and writes through `game.time.advance(delta)`.
+## World time and older campaigns
+
+Crew Tools reads Foundry world time as seconds since **January 1, 1970 at
+midnight UTC**, matching Reborn's Gregorian preset. All worlds use the same
+starting date. Each day lasts 86,400 seconds. Foundry's native calendar display
+can show a different date.
+
+**Upgrading an older world** leaves the clock and timers untouched. If the date
+looks wrong, the GM can open **Edit Date**, select the intended campaign date,
+and click **Set Date** once. Check active timers and effects before a large
+date change. Setting the date moves the shared world clock, and other modules
+can react to the change.
+
+External changes update the display through Foundry's time hook. Reconnecting
+reads the current clock. Crew Tools stores no separate current date or offset.
 
 Setting a date sets midnight. Advancing days preserves the existing time within
 that day, although the UI displays only the date. UTC arithmetic avoids changes
@@ -154,7 +162,7 @@ The optional `node scripts/test-calendar-browser.mjs` suite uses Playwright with
 headless Microsoft Edge and real DOM parsing. Playwright must be resolvable
 through Node, for example through NODE_PATH. Mock Foundry services cover clock
 reads/writes with Journal access disabled, permissions, queued advances, failures,
-native calendar reads/writes, and date controls.
+Unix time conversion, the one-time GM date correction, and date controls.
 
 Live checks are pending for GM/player synchronization, form rendering, and HUD
 placement in a Foundry v13 Cyberpunk RED world.

@@ -1,43 +1,21 @@
 <div class="pneuma-calendar-form">
-  <div class="calendar-current"><span>Current GameTime date</span><strong
+  <div class="calendar-current"><span>Campaign date</span><strong
     >{{currentDate}}</strong></div>
   <fieldset class="payout-heading hub-status"><legend><i
         class="fas fa-calendar-day"
       ></i>
-      Set Exact Date</legend>
-    <div class="calendar-date-fields"><label
-        for="crew-calendar-month"
-      >Month<select
-          id="crew-calendar-month"
-          name="month"
-          {{disabled readOnly}}
-        >{{#each months}}<option
-              value="{{value}}"
-              {{ifThen selected "selected" ""}}
-            >{{name}}</option>{{/each}}</select></label><label
-        for="crew-calendar-day"
-      >Day<input
-          id="crew-calendar-day"
-          name="day"
-          type="number"
-          value="{{day}}"
-          min="1"
-          max="31"
-          step="1"
-          required
-          {{disabled readOnly}}
-        /></label><label for="crew-calendar-year">Year<input
-          id="crew-calendar-year"
-          name="year"
-          type="number"
-          value="{{year}}"
-          min="1"
-          max="9999"
-          step="1"
-          required
-          {{disabled readOnly}}
-        /></label></div>
-    <div class="calendar-date-action"><small>Move forward or backward.</small><button
+      Set Date</legend>
+    <div class="calendar-date-fields">
+      <button type="button" data-month-step="-1" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
+      <select name="month" aria-label="Month">
+        {{#each months}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+      </select>
+      <input name="year" type="number" aria-label="Year" value="{{year}}" min="1" max="9999" step="1" required>
+      <button type="button" data-month-step="1" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
+    </div>
+    <input type="hidden" name="day" value="{{day}}">
+    <div class="calendar-month-grid" data-month-grid role="group" aria-label="Choose a day"></div>
+    <div class="calendar-date-action"><span data-selected-date aria-live="polite"></span><button
         type="submit"
         {{disabled readOnly}}
       >Set Date</button></div></fieldset>
@@ -58,7 +36,7 @@
           type="button"
           data-calendar-advance
           {{disabled readOnly}}
-        >Advance GameTime</button></div></fieldset>{{/if}}
+        >Advance Days</button></div></fieldset>{{/if}}
   <p class="notes">Changes Foundry GameTime for the entire world.</p>{{#unless
     canEdit
   }}<p class="notes">The first active GM manages date changes.</p>{{/unless}}</div>
