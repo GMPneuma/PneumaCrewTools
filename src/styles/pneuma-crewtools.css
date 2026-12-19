@@ -3130,11 +3130,7 @@ body:has(
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-template-rows: 1.4rem repeat(6, 1.85rem);
   gap: 3px;
-  padding: 0.45rem;
   margin-top: 0.45rem;
-  background: #0b1d28;
-  color: #89bec6;
-  border-radius: 4px;
   text-align: center;
   font-size: 0.8rem;
   font-weight: 600;
@@ -3147,26 +3143,18 @@ body:has(
   height: 100%;
   min-height: 0;
   margin: 0;
-  color: #dcf6f7;
-  background: #16313d;
-  border: 1px solid transparent;
-  box-shadow: none;
-  text-shadow: none;
   font-variant-numeric: tabular-nums;
 }
-#pneuma-crewtools-calendar-form .calendar-month-grid button[aria-current] {
-  border-color: #f8c264;
+/* Leave pressed-button styling to the Window theme when it provides one. */
+:where(.pneuma-crewtools .calendar-month-grid) button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px currentColor;
+  font-weight: 700;
 }
-#pneuma-crewtools-calendar-form .calendar-month-grid button[aria-pressed="true"] {
-  background: #75e1ec;
-  color: #0b1d28;
-  font-weight: 800;
+.pneuma-crewtools .calendar-month-grid button[aria-current="date"]:not([aria-pressed="true"], :focus-visible) {
+  outline: 1px solid currentColor;
+  outline-offset: -3px;
 }
-#pneuma-crewtools-calendar-form .calendar-month-grid button:is(:hover, :focus-visible) {
-  outline: 2px solid #b5f5f7;
-  outline-offset: -2px;
-}
-.calendar-month-grid .has-holiday::after {
+.pneuma-crewtools .calendar-month-grid .has-holiday::after {
   content: "";
   position: absolute;
   top: 3px;
@@ -3174,8 +3162,7 @@ body:has(
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #f8c264;
-  box-shadow: 0 0 0 1px #0b1d28;
+  background: currentColor;
 }
 .pneuma-crewtools .calendar-advance-row {
   display: flex;

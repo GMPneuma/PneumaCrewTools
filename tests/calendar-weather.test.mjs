@@ -510,11 +510,12 @@ test("weather editor groups extreme options and submits changed periods across d
     { name: "Light rain", special: false },
     { name: "Dust event", special: true },
   ];
-  let config, saved;
+  let config, saved, mounted;
+  const element = {};
   const editor = load("calendar-weather-settings", {}, {
     "./action-coordinator": { isPrimaryGM: () => true },
     "./calendar-holidays": {
-      embeddedHolidayEditor: async () => ({ content: "<div>Holidays</div>", prepareSave() {} }),
+      embeddedHolidayEditor: async () => ({ mount(html) { mounted = html; }, prepareSave() {} }),
     },
     "./calendar-weather-data": specs,
     "./calendar-weather": {
@@ -526,7 +527,7 @@ test("weather editor groups extreme options and submits changed periods across d
     "./constants": { MODULE_ID: moduleId },
     "./crew-dialog": { crewDialog: (options) => {
       config = options;
-      return { render: async () => {} };
+      return { async render() { this.element = element; } };
     } },
     "./foundry-form": { CrewToolsForm: class {} },
     "./journal-format": { recordEscape: String },
@@ -536,7 +537,7 @@ test("weather editor groups extreme options and submits changed periods across d
     { iso: "2045-10-01", label: "October 1" },
   ]);
   assert.equal(config.title, "Weather & Holidays");
-  assert.match(config.content, /<div>Holidays<\/div>/);
+  assert.equal(mounted, element);
   assert.match(config.content, /value="6" aria-label="Night temperature in degrees Celsius"/);
   assert.match(config.content, /<strong>September 30<\/strong>/);
   assert.match(config.content, /<strong>October 1<\/strong>/);

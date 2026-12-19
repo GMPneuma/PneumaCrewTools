@@ -21,6 +21,7 @@ const sources = Object.fromEntries(
   [
     "action-coordinator",
     "ui-refresh",
+    "crew-dialog",
     "foundry-form",
     "date-format",
     "journal-format",
@@ -85,31 +86,6 @@ try {
       hooks.clear();
       const modules = {
         "./constants": { MODULE_ID: "pneuma-crewtools" },
-        "./crew-dialog": {
-          crewDialog(config, options) {
-            return {
-              async render() {
-                const element = document.createElement("form");
-                element.id = "weather-edit-dialog";
-                element.style.width = options.width + "px";
-                element.className = options.classes.join(" ");
-                element.innerHTML = '<div class="pneuma-crew-dialog-body">' + config.content + '</div>';
-                config.render?.(element);
-                const submit = document.createElement("button");
-                submit.type = "submit";
-                submit.textContent = config.buttons.save.label;
-                element.append(submit);
-                element.onsubmit = async (event) => {
-                  event.preventDefault();
-                  window.pendingSave = config.buttons.save.callback(element)
-                    .then(() => element.remove())
-                    .catch(error => ui.notifications.error(error.message));
-                };
-                document.body.append(element);
-              },
-            };
-          },
-        },
       };
       for (const [name, source] of Object.entries(sources)) {
         const exports = {};
@@ -216,9 +192,39 @@ try {
           this.dispatchEvent(new Event("close"));
         }
       }
+      class DialogV2 extends EventTarget {
+        constructor(options) {
+          super();
+          this.options = options;
+        }
+        async render() {
+          const element = this.element = document.createElement("form");
+          element.id = "weather-edit-dialog";
+          element.style.width = this.options.position.width + "px";
+          element.className = this.options.classes.join(" ");
+          element.innerHTML = this.options.content;
+          // Dialog content must work even when inert templates are stripped.
+          element.querySelectorAll("template").forEach(template => template.remove());
+          const save = this.options.buttons.find(button => button.action === "save");
+          const submit = document.createElement("button");
+          submit.type = "submit";
+          submit.textContent = save.label;
+          element.append(submit);
+          element.onsubmit = event => {
+            event.preventDefault();
+            window.pendingSave = save.callback(event, submit, this);
+          };
+          document.body.append(element);
+          this.dispatchEvent(new Event("render"));
+          return this;
+        }
+        async close() {
+          this.element.remove();
+        }
+      }
       window.foundry = {
         applications: {
-          api: { ApplicationV2, HandlebarsApplicationMixin: (base) => base },
+          api: { ApplicationV2, DialogV2, HandlebarsApplicationMixin: (base) => base },
           handlebars: {
             async renderTemplate(path, data) {
               assert(path.endsWith("/templates/calendar-holidays.hbs"), "uses holiday template");
@@ -549,6 +555,12 @@ try {
     await new Promise(resolve => setTimeout(resolve, 0));
     const reopened = document.getElementById("weather-edit-dialog");
     assert(reopened.querySelector('[name="text"]').value === "Festival", "saved holidays reload");
+    reopened.querySelector("[data-holiday-add] i").click();
+    const added = reopened.querySelector("[data-holiday-row]:last-child");
+    assert(reopened.querySelectorAll("[data-holiday-row]").length === 2, "Add Holiday appends one row beside the saved holiday");
+    assert(added.querySelector('[name="date"]').value === date && document.activeElement === added.querySelector('[name="date"]'), "new holiday starts on the campaign date with focus");
+    assert(!added.querySelector('[name="text"]').value && reopened.querySelector('[name="text"]').value === "Festival", "saved holiday is preserved");
+    added.querySelector("[data-holiday-remove]").click();
     reopened.querySelector("[data-holiday-remove]").click();
     const currentCondition = reopened.querySelector(`[name="weather-${date}-night-condition"]`);
     currentCondition.value = [...currentCondition.options].find((option) => option.textContent === "Acid Rain").value;
@@ -1057,6 +1069,33 @@ try {
     await page
       .locator("#pneuma-crewtools-calendar")
       .screenshot({ path: process.env.CALENDAR_SCREENSHOT });
+  await page.addStyleTag({ content: `
+    .application .window-content button { background: #ccc; color: #222; }
+    .application .window-content button[aria-pressed="true"] { background: #594d42; color: white; }
+  ` });
+  await check("Edit Campaign Date uses the Window theme throughout", async () => {
+    await reset({ time: Date.UTC(2045, 4, 10) / 1000, holidays: [{ date: "2045-05-15", text: "Night Market", icon: "fa-star" }] });
+    document.documentElement.dataset.pvtBase = "pneuma-light";
+    const form = new api.CampaignCalendarForm();
+    await form.render({ force: true });
+    const field = selector => form.element.querySelector(selector);
+    const style = selector => getComputedStyle(field(selector));
+    const ink = style(".window-content").color;
+    assert(style(".calendar-month-grid").backgroundColor === "rgba(0, 0, 0, 0)", "window surface shows through the grid");
+    assert(style(".calendar-month-grid span").color === ink, "weekdays use window text");
+    for (const legend of form.element.querySelectorAll("legend")) {
+      assert(getComputedStyle(legend).color === ink, "section headings use window text");
+    }
+    const day = style('[data-day="1"]');
+    const arrow = style("[data-month-step]");
+    assert(day.backgroundColor === arrow.backgroundColor && day.color === arrow.color, "days match navigation buttons");
+    field(".has-holiday").click();
+    const selected = style(".has-holiday");
+    assert(selected.backgroundColor === "rgb(89, 77, 66)", "selected day uses window button highlight");
+    assert(getComputedStyle(field(".has-holiday"), "::after").backgroundColor === selected.color, "holiday marker follows button text");
+    const current = style('[aria-current="date"]');
+    assert(current.outlineStyle === "solid" && current.outlineColor === current.color, "campaign date stays marked");
+  });
   console.log(
     "Calendar browser integration checks passed (mock Foundry services, real DOM).",
   );

@@ -1,5 +1,5 @@
 import { isPrimaryGM } from "./action-coordinator";
-import { bindHolidayEditor, embeddedHolidayEditor } from "./calendar-holidays";
+import { embeddedHolidayEditor } from "./calendar-holidays";
 import { temperatureInFahrenheit, temperatureInUnit, WEATHER_TABLES } from "./calendar-weather-data";
 import {
   savedForecasts,
@@ -136,10 +136,9 @@ export async function editCalendarWeather(
   const rows = days.flatMap(({ periods }) => periods);
   const holidays = await embeddedHolidayEditor();
 
-  await crewDialog(
+  const dialog = crewDialog(
     {
       title: "Weather & Holidays",
-      render: bindHolidayEditor,
       content: `<div class="pneuma-weather-editor">
         <div class="pneuma-weather-heading" aria-hidden="true">
           <strong>Date</strong>
@@ -171,7 +170,7 @@ export async function editCalendarWeather(
         </div>`,
           )
           .join("")}
-      </div>${holidays.content}`,
+      </div>`,
       default: "save",
       buttons: {
         cancel: { label: "Cancel" },
@@ -220,5 +219,7 @@ export async function editCalendarWeather(
       },
     },
     { width: 780, height: 540, resizable: true, classes: ["pneuma-calendar-editor"] },
-  ).render({ force: true });
+  );
+  await dialog.render({ force: true });
+  holidays.mount(dialog.element);
 }

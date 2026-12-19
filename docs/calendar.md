@@ -12,8 +12,9 @@ and Night forecasts in your selected temperature unit. The HUD docks above the
 scene controls in Foundry's left column.
 
 Choose **Edit Date** to open the month grid. Use the arrows to browse months
-or select a month and enter a year. The gold outline marks the current campaign
-date, cyan marks your selection, and gold dots mark holidays. Hover over a dot
+or select a month and enter a year. The editor uses your **Window** style.
+When you select a different day, an outline marks the current campaign date.
+Dots mark holidays. Hover over a dot
 to see the holiday name. Click a day or use the arrow keys, then choose **Set
 Date** to apply it. Browsing leaves the clock unchanged.
 

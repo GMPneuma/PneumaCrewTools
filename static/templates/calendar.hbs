@@ -1,7 +1,7 @@
 <div class="pneuma-calendar-form">
   <div class="calendar-current"><span>Campaign date</span><strong
     >{{currentDate}}</strong></div>
-  <fieldset class="payout-heading hub-status"><legend><i
+  <fieldset><legend><i
         class="fas fa-calendar-day"
       ></i>
       Set Date</legend>
@@ -19,7 +19,7 @@
         type="submit"
         {{disabled readOnly}}
       >Set Date</button></div></fieldset>
-  {{#if initialized}}<fieldset class="payout-heading hub-status"><legend><i
+  {{#if initialized}}<fieldset><legend><i
           class="fas fa-forward"
         ></i>
         Advance Days</legend><div class="calendar-advance-row"><label

@@ -85,7 +85,7 @@ function holidayData(entries: CalendarHoliday[]) {
   };
 }
 
-export function bindHolidayEditor(html: HTMLElement): void {
+function bindHolidayEditor(html: HTMLElement): void {
   const rows = html.querySelector<HTMLElement>("[data-holiday-rows]")!;
   const template = html.querySelector<HTMLTemplateElement>(
     "[data-holiday-template]",
@@ -172,8 +172,15 @@ export async function embeddedHolidayEditor() {
     },
   );
   return {
-    content,
+    mount(html: HTMLElement) {
+      // Keep the inert row template out of DialogV2's content processing.
+      const weather = html.querySelector(".pneuma-weather-editor")!;
+      weather.insertAdjacentHTML("afterend", content);
+      bindHolidayEditor(html);
+    },
     prepareSave(html: HTMLElement) {
+      if (!html.querySelector("[data-holiday-rows]"))
+        throw new Error("Reopen Weather & Holidays before saving.");
       const updated = readHolidays(html);
       const baseline = JSON.stringify(original);
       if (JSON.stringify(updated) === baseline) return;

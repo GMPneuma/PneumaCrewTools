@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.7 - 2026-12-19
+
+- Fix holiday controls in the combined Weather & Holidays dialog so rows can be added and saved reliably in Foundry v13.
+- Simplify the Calendar date and advance-day controls.
+
 ## 2.0.6 - 2026-12-18
 
 - Replace the calendar date form with a keyboard-accessible month grid that shows holidays. Keep advancing days as a separate action.
