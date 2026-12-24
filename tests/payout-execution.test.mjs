@@ -97,7 +97,7 @@ function fixture(failLedger = false) {
     { game },
     {
       "./calendar": {
-        advanceCampaignDays: async (days) => game.time.advance(days * 86400),
+        advanceCampaignDaysWhileLocked: async (days) => game.time.advance(days * 86400),
       },
       "./resource-lock": { withResourceLock: (fn) => fn() },
       "./payout-attempts": {

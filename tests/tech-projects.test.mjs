@@ -131,7 +131,7 @@ function fixture() {
     structuredClone,
     fromUuid: async (u) => uuids.get(u),
     foundry: { utils: { randomID: () => ("id" + ++id).padEnd(16, "x") } },
-    Actor: { create: async (d) => makeActor(d) },
+    Actor: { create: async (d, options) => makeActor({...d, id:options?.keepId ? d._id : undefined}) },
     Item: {
       deleteDocuments: async (ids) => {
         for (const [uuid, i] of uuids)
@@ -139,10 +139,10 @@ function fixture() {
       },
     },
     Folder: {
-      create: async (d) => {
+      create: async (d, options) => {
         const f = {
           ...d,
-          id: "f" + ++id,
+          id: options?.keepId ? d._id : "f" + ++id,
           folder: game.folders.find((f) => f.id === d.folder) ?? null,
         };
         game.folders.push(f);

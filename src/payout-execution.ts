@@ -5,7 +5,7 @@ import {
   checkpointPayout,
   savePayoutAttempt,
 } from "./payout-attempts";
-import { advanceCampaignDays } from "./calendar";
+import { advanceCampaignDaysWhileLocked } from "./calendar";
 import {
   buildContainerMoneyUpdate,
   buildActorUpdate,
@@ -322,7 +322,7 @@ async function executeLockedPayout(plan: PayoutPlan): Promise<void> {
         "GameTime",
         async () => {
           previousWorldTime = game.time.worldTime;
-          await advanceCampaignDays(advanceDays);
+          await advanceCampaignDaysWhileLocked(advanceDays);
           appliedWorldTime = game.time.worldTime;
           return { after: appliedWorldTime };
         },

@@ -743,9 +743,22 @@ test("Medtech panel refreshes keep the response index when other chat cards upda
   const panel = new f.api.PharmaTransferPanel();
   for (let i = 0; i < 100; i++) panel.getData("source");
   assert.equal(reads, 1000);
+  for (let i = 0; i < 10; i++) {
+    f.emit("updateUser", f.stranger, {
+      _id: f.stranger.id,
+      flags: { "pneuma-nettools": { request: String(i) } },
+    });
+    panel.getData("source");
+    f.emit("updateUser", f.stranger, { "flags.pneuma-nettools.reply": String(i) });
+    panel.getData("source");
+  }
+  assert.equal(reads, 1000, "NET command traffic preserves the response index");
   f.emit("updateChatMessage", f.game.messages[0]);
   panel.getData("source");
   assert.equal(reads, 1001);
+  f.emit("updateUser", f.stranger, { role: 4, "flags.pneuma-nettools.reply": "reply" });
+  panel.getData("source");
+  assert.equal(reads, 2001, "a simultaneous role change invalidates the index");
 });
 
 test("recipient lists build exclusions a fixed number of times as the roster grows", async () => {

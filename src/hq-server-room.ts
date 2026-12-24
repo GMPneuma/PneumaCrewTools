@@ -1,3 +1,4 @@
+import { onUserChange } from "./user-update";
 import { MODULE_ID } from "./constants";
 import { getHeadquarters } from "./headquarters";
 import { hqPage } from "./hq-records";
@@ -114,7 +115,7 @@ export function registerServerRooms(): void {
     )
       refresh();
   });
-  Hooks.on("updateUser", refresh);
+  onUserChange(refresh);
   Hooks.on("userConnected", refresh);
   Hooks.on("createJournalEntryPage", (page) => {
     if (page.getFlag?.(MODULE_ID, "recordKey") === "hq") refresh();

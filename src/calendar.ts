@@ -1,5 +1,6 @@
 import { refreshHudShortcuts, updateHudPopupLayout } from "./hud-shortcuts";
 import { isPrimaryGM as primaryGM } from "./action-coordinator";
+import { withResourceLock } from "./resource-lock";
 import { CrewToolsForm } from "./foundry-form";
 import { MODULE_ID } from "./constants";
 import { calendarHolidays, registerCalendarHolidays } from "./calendar-holidays";
@@ -14,7 +15,6 @@ import {
   shiftDate,
 } from "./calendar-date";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-let queue: Promise<unknown> = Promise.resolve();
 let ready = false;
 let calendarWindow: CampaignCalendarForm | undefined;
 let weekWindow: CampaignWeekWindow | undefined;
@@ -27,15 +27,6 @@ let calendarRevision = 0;
 function requireGM(): void {
   if (!game.user?.isGM)
     throw new Error("Only a GM can change the campaign date.");
-  if (!primaryGM())
-    throw new Error(
-      "The first active GM manages the calendar. Ask that GM to change the date.",
-    );
-}
-function serial<T>(action: () => Promise<T>): Promise<T> {
-  const next = queue.then(action);
-  queue = next.catch(() => undefined);
-  return next;
 }
 function report(error: unknown): void {
   console.error(`${MODULE_ID} | Calendar`, error);
@@ -53,11 +44,9 @@ function readableCampaignDate(): string | undefined {
     return undefined;
   }
 }
-export function setCampaignDate(value: string): Promise<void> {
-  return serial(async () => {
-    requireGM();
-    await changeDate(value);
-  });
+export async function setCampaignDate(value: string): Promise<void> {
+  requireGM();
+  await withResourceLock(() => changeDate(value));
 }
 async function changeDate(value: string, remainder = 0): Promise<void> {
   const target = parseDate(value).getTime() / 1000 + remainder;
@@ -68,15 +57,19 @@ async function changeDate(value: string, remainder = 0): Promise<void> {
     renderCalendar();
   }
 }
-export function advanceCampaignDays(days: number): Promise<void> {
+export async function advanceCampaignDays(days: number): Promise<void> {
+  requireGM();
+  await withResourceLock(() => advanceCampaignDaysWhileLocked(days));
+}
+
+/** Payouts already hold the resource lock while advancing the clock. */
+export async function advanceCampaignDaysWhileLocked(days: number): Promise<void> {
+  requireGM();
   if (!Number.isSafeInteger(days) || days < 1)
-    return Promise.reject(new Error("Enter a positive whole number of days."));
-  return serial(async () => {
-    requireGM();
-    const remainder =
-      ((game.time.worldTime % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS;
-    await changeDate(shiftDate(getCampaignDate(), days), remainder);
-  });
+    throw new Error("Enter a positive whole number of days.");
+  const remainder =
+    ((game.time.worldTime % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS;
+  await changeDate(shiftDate(getCampaignDate(), days), remainder);
 }
 export class CampaignCalendarForm extends CrewToolsForm {
   #busy = false;
@@ -104,7 +97,7 @@ export class CampaignCalendarForm extends CrewToolsForm {
   override getData(): object {
     const current = readableCampaignDate();
     const selected = parseDate(current || "2045-01-01");
-    const canEdit = primaryGM();
+    const canEdit = game.user?.isGM === true;
     return {
       currentDate: current ? currentDateFormat.format(selected) : "Unavailable",
       year: selected.getUTCFullYear(),
@@ -348,7 +341,8 @@ class CampaignWeekWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#displayedDate = current;
     this.#displayedRevision = calendarRevision;
     const canManage = primaryGM();
-    if (!current) return { ...context, canManage };
+    const canEditDate = game.user?.isGM === true;
+    if (!current) return { ...context, canManage, canEditDate };
 
     const today = parseDate(current);
     const holidays = new Map(calendarHolidays().map((holiday) => [holiday.date, holiday]));
@@ -358,6 +352,7 @@ class CampaignWeekWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       ...context,
       canManage,
+      canEditDate,
       current,
       currentDate: currentDateFormat.format(today),
       days: calendarDates(today).map((date, index) => {
@@ -602,6 +597,11 @@ export function registerCampaignCalendar(
     },
   });
   Hooks.on("updateWorldTime", () => renderCalendar());
+  Hooks.on("userConnected", (user) => {
+    if (!user.isGM) return;
+    requestForecast(true);
+    refreshOpenCalendar();
+  });
 }
 export function readyCampaignCalendar(): void {
   ready = true;

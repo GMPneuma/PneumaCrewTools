@@ -6,8 +6,10 @@
       <strong class="pneuma-week-current-date">Campaign Calendar</strong>
     {{/if}}
     <div class="pneuma-week-actions">
-      {{#if canManage}}
+      {{#if canEditDate}}
         <button type="button" class="pneuma-week-manage-date" data-calendar-manage>Edit Date</button>
+      {{/if}}
+      {{#if canManage}}
         {{#if days}}
           <button type="button" class="pneuma-week-manage-weather" data-calendar-edit-weather>Weather &amp; Holidays</button>
         {{/if}}

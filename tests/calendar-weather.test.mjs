@@ -474,7 +474,7 @@ test("forecast temperature varies per period and a daytime rare event does not c
   disableGM();
   await assert.rejects(
     weather.saveWeatherEdits([{ date: "2045-07-01", period: "day", temperature: 90 }]),
-    /first active GM/,
+    /designated GM/,
   );
   assert.equal(weather.savedForecasts()["2045-07-01"].day.temperature, 92);
 });

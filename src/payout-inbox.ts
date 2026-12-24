@@ -1,3 +1,4 @@
+import { onUserChange } from "./user-update";
 import { crewDialog } from "./crew-dialog";
 import { showCyberpsychosisSummary } from "./hub-cyberpsychosis";
 import { netrunnerPanel, bindNetrunner } from "./netrunner-panel";
@@ -145,7 +146,7 @@ export function registerPayoutInboxSettings(): void {
   Hooks.on("createActor", refresh);
 
   Hooks.on("deleteActor", refresh);
-  Hooks.on("updateUser", refresh);
+  onUserChange(refresh);
   const refreshPage = (page: FoundryJournalPage) => {
     if (isCrewPage(page)) refresh();
   };

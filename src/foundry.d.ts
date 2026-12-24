@@ -55,6 +55,10 @@ declare const Hooks: {
   ): number;
   on(event: "renderSceneControls" | "renderSceneNavigation", callback: () => void): number;
   on(
+    event: "updateUser",
+    callback: (user: FoundryUser, changes: object) => void,
+  ): number;
+  on(
     event: "userConnected",
     callback: (user: FoundryUser, connected: boolean) => void,
   ): number;
@@ -104,7 +108,6 @@ declare const Hooks: {
       | "deleteItem"
       | "deleteActor"
       | "updateActor"
-      | "updateUser"
       | "deleteUser"
       | "userConnected",
     callback: () => void,
@@ -391,7 +394,7 @@ declare const game: {
     set?(seconds: number, options?: Record<string, unknown>): Promise<number>;
   };
   user: FoundryUser | null;
-  users: Iterable<FoundryUser>;
+  users: Iterable<FoundryUser> & { readonly activeGM: FoundryUser | null };
   actors: Iterable<FoundryActor> & {
     get(id: string): FoundryActor | undefined;
   };
@@ -504,11 +507,11 @@ interface FoundryFolder {
   folder: FoundryFolder | null;
 }
 declare const FoundryFolderImplementation: {
-  create(data: Record<string, unknown>): Promise<FoundryFolder>;
+  create(data: Record<string, unknown>, options?: { keepId?: boolean }): Promise<FoundryFolder>;
 };
 
 declare const FoundryActorImplementation: {
-  create(data: Record<string, unknown>): Promise<FoundryActor>;
+  create(data: Record<string, unknown>, options?: { keepId?: boolean }): Promise<FoundryActor>;
 };
 
 interface FoundryTableResult {

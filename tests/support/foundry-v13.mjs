@@ -14,6 +14,13 @@ const dialogCode = ts.transpileModule(
 
 export function foundryGlobals(globals) {
   const foundry = globals.foundry ?? {};
+  const users = globals.game?.users;
+  if (Array.isArray(users) && !("activeGM" in users)) {
+    Object.defineProperty(users, "activeGM", {
+      get: () => users.filter(user => user.active && user.isGM)
+        .sort((a, b) => (b.role ?? 4) - (a.role ?? 4) || a.id.localeCompare(b.id))[0] ?? null,
+    });
+  }
   const documents = Object.fromEntries(
     ["Actor", "ChatMessage", "Folder", "Item", "JournalEntry", "RollTable"]
       .filter((name) => globals[name])

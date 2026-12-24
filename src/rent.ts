@@ -85,7 +85,7 @@ function owner(actorId: string): FoundryActor {
 }
 function requireGM() {
   if (!isPrimaryGM())
-    throw new Error("The first active GM manages rent billing.");
+    throw new Error("Foundry's designated GM manages rent billing.");
 }
 export function rentFormula(charge: {
   base: number;

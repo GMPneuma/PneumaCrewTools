@@ -209,6 +209,8 @@ test("HQ refresh ignores unrelated actor changes, coalesces bursts, and writes o
     );
   assert.equal(reads, 0);
   assert.equal(queue.length, 0);
+  hooks.get("updateUser")(users[1], { "flags.pneuma-nettools.reply": "reply" });
+  assert.equal(queue.length, 0);
   for (let i = 0; i < 100; i++) hooks.get("updateUser")();
   assert.equal(queue.length, 1);
   await queue.shift()();

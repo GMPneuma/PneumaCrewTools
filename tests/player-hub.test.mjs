@@ -18,6 +18,7 @@ function load(name, globals, deps) {
   runInFoundryContext(code, {
     exports,
     require: (k) => {
+      if (k === "./user-update") return load("user-update", globals, {});
       if (k === "./hq-benefits") return load("hq-benefits", globals, {});
       if (k === "./morale-boost") return { openMoraleBoost() {} };
       if (k === "./hub-cyberpsychosis")
@@ -519,6 +520,13 @@ test("Hub skips roster reads while closed or for unrelated changes and refreshes
   f.inbox.registerPayoutInboxSettings();
   f.inbox.openPlayerHub();
   f.renders[0].app.getData();
+  const user = f.hooks.get("updateUser");
+  user(f.game.user, { flags: { "pneuma-nettools": { request: "roll" } } });
+  user(f.game.user, { "flags.pneuma-nettools.reply": "ok" });
+  assert.equal(f.timers.size, 0);
+  user(f.game.user, { role: 4, "flags.pneuma-nettools.reply": "ok" });
+  assert.equal(f.timers.size, 1);
+  f.timers.clear();
   const update = f.hooks.get("updateActor");
   update({ id: "vehicle" }, { "system.wealth.value": 1 });
   assert.equal(f.nomadReadCount(), 0);

@@ -204,9 +204,9 @@ function fixture() {
       },
       Hooks: { on: (name, cb) => hooks.set(name, cb) },
       Folder: {
-        create: async (data) => {
+        create: async (data, options) => {
           const f = {
-            id: String(++id),
+            id: options?.keepId ? data._id : String(++id),
             ...data,
             folder: game.folders.find((f) => f.id === data.folder) ?? null,
           };
@@ -218,8 +218,8 @@ function fixture() {
       fromUuid: async (uuid) =>
         game.actors.flatMap((a) => a.items ?? []).find((i) => i.uuid === uuid),
       Actor: {
-        create: async (data) => {
-          const a = doc(data);
+        create: async (data, options) => {
+          const a = doc(options?.keepId ? {...data,id:data._id} : data);
           a.items = [];
           game.actors.push(a);
           return a;
@@ -439,7 +439,7 @@ test("fractional, negative, unsafe, invalid and empty-purpose spends are rejecte
 test("only primary active GM can write; serialized payout rollback cannot erase a later spend", async () => {
   const f = fixture();
   f.game.user = f.p1;
-  await assert.rejects(f.award(), /first active GM/);
+  await assert.rejects(f.award(), /designated GM/);
   f.game.user = f.gm;
   await f.award(5);
   const rollback = f.api.withDowntimeLock(async () => {

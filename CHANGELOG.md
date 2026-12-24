@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.8 - 2026-12-24
+
+- Allow any GM or Assistant GM to set the calendar date and advance days. Foundry's designated GM handles shared automation.
+- Prevent duplicate Upgrade Projects storage when multiple clients request it at the same time.
+- Skip unrelated Crew Tools updates during NET activity.
+
 ## 2.0.7 - 2026-12-19
 
 - Fix holiday controls in the combined Weather & Holidays dialog so rows can be added and saved reliably in Foundry v13.

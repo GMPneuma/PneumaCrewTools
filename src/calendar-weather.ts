@@ -122,7 +122,7 @@ export async function saveWeatherTableChoices(
   choices: WeatherTableChoices,
 ): Promise<void> {
   if (!isPrimaryGM())
-    throw new Error("The first active GM manages campaign weather.");
+    throw new Error("Foundry's designated GM manages campaign weather.");
   await game.settings.set(MODULE_ID, TABLE_SETTING, choices);
 }
 
@@ -576,7 +576,7 @@ export interface WeatherEdit {
 export function saveWeatherEdits(edits: readonly WeatherEdit[]): Promise<void> {
   return serialize(async () => {
     if (!isPrimaryGM())
-      throw new Error("The first active GM manages campaign weather.");
+      throw new Error("Foundry's designated GM manages campaign weather.");
     if (!edits.length) return;
     const updated = { ...savedForecasts() };
     for (const edit of edits) {

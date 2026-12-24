@@ -1,3 +1,4 @@
+import { onUserChange } from "./user-update";
 import { rollCard } from "./roll-card";
 import { MODULE_ID } from "./constants";
 import {
@@ -675,7 +676,7 @@ export function registerPharmaTransfers(): void {
   });
   Hooks.on("createActor", invalidateRenderAnswers);
   Hooks.on("deleteActor", invalidateRenderAnswers);
-  Hooks.on("updateUser", invalidateRenderAnswers);
+  onUserChange(invalidateRenderAnswers);
   Hooks.on("deleteUser", invalidateRenderAnswers);
   Hooks.on("userConnected", () => {
     void reconcilePharmaResponses().catch((e) =>

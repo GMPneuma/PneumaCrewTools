@@ -21,10 +21,9 @@ Date** to apply it. Browsing leaves the clock unchanged.
 **Advance Days** adds a positive whole number of days to the current campaign
 date and preserves the time of day. It ignores any unconfirmed selection.
 
-Players see the date without editing controls. When multiple GMs are connected,
-the active GM with the lowest Foundry User ID handles writes. Controls update
-when GMs connect or disconnect. Date changes are queued to avoid conflicting
-operations within that GM's client.
+Any GM or Assistant GM can set the date or advance days through Foundry's world
+clock. Players can view the date. Crew Tools queues date changes across clients
+using the same lock as payout operations.
 
 New payout forms default to the campaign date. If the calendar is unavailable,
 they fall back to the existing last-payout-date preference. Existing payout
@@ -34,7 +33,7 @@ Calendar changes do not award downtime, charge rent, or renew lifestyles.
 
 ## Campaign weather
 
-The first active GM's client generates missing dates when the world loads or
+Foundry's designated GM generates missing dates when the world loads or
 the campaign date changes. Forecasts are stored per world date and shared with
 players. Opening the calendar never advances the clock.
 
@@ -56,7 +55,7 @@ for overcast conditions.
 | Jun–Aug | 20 | 10 | 20 | 0 | 10 |
 | Sep–Nov | 20 | 10 | 20 | 0 | 10 |
 
-The first active GM's client upgrades stock starter odds in place. The Rare
+Foundry's designated GM upgrades stock starter odds in place. The Rare
 Weather upgrade preserves replacement images on existing rows. Tables with
 custom odds and saved forecasts keep their values.
 
@@ -94,7 +93,8 @@ seasonal temperature tables show both units. Crew Tools still reads the
 Fahrenheit value for forecasting, so existing custom lines such as `High: 56`
 and `Low: 44` work. A dual-unit line can read `High: 56 °F (13 °C)`.
 
-The first active GM can open **Weather & Holidays** beside **Edit Date**.
+Foundry's designated GM can open **Weather & Holidays** beside **Edit Date**.
+Foundry prefers a full GM over an Assistant GM when both are online.
 Each of the six forecast dates has separate Day and Night controls for
 conditions and temperature. The holiday manager below the forecast covers
 all dates. Choose **Add Holiday**, enter a date, select an icon and enter the
