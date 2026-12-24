@@ -36,7 +36,23 @@ export abstract class CrewToolsForm extends HandlebarsApplicationMixin(
     options: CrewRenderOptions,
   ): void {
     super._attachPartListeners(partId, content, options);
-    if (partId === "content") this.activateListeners(content);
+    if (partId !== "content") return;
+    this.activateListeners(content);
+    // Restrict this to settings footers. Never submit gameplay actions on their behalf.
+    const save = content.querySelector<HTMLButtonElement>(
+      ':is(.crew-settings-footer, .activity-footer, .form-footer.pneuma-window-actions) button[type="submit"]',
+    );
+    save?.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (this.#submission) return;
+      if (!save.form) {
+        ui.notifications.error(
+          "The settings form is unavailable. Reopen this window.",
+        );
+        return;
+      }
+      save.form.requestSubmit(save);
+    });
   }
 
   getData(): object | Promise<object> {

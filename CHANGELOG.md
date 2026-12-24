@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.9 - 2026-12-24
+
+- Fix settings forms that could ignore Save when another click handler canceled submission. Prevent duplicate submissions while a save is in progress.
+
 ## 2.0.8 - 2026-12-24
 
 - Allow any GM or Assistant GM to set the calendar date and advance days. Foundry's designated GM handles shared automation.
