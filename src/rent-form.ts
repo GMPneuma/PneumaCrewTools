@@ -29,6 +29,9 @@ import {
   saveRentRates,
   reconcileRent,
   clearRentPaymentMarker,
+  contributionIssue,
+  canReviewRefund,
+  refundMissingBill,
 } from "./rent";
 let rentWindow: RentForm | undefined;
 const report = (error: unknown) =>
@@ -51,7 +54,10 @@ class RentForm extends CrewToolsForm {
   };
 
   static override PARTS = {
-    content: { template: `modules/${MODULE_ID}/templates/rent.hbs`, scrollable: [""] },
+    content: {
+      template: `modules/${MODULE_ID}/templates/rent.hbs`,
+      scrollable: [""],
+    },
   };
   override getData() {
     const actors = accessibleCrewActors(),
@@ -127,7 +133,13 @@ class RentForm extends CrewToolsForm {
             formula: rentFormula(bill.lifestyle),
           },
         })),
-      pending: data.contributions.filter((c) => c.status === "pending"),
+      pending: data.contributions
+        .filter((c) => c.status === "pending")
+        .map((c) => ({
+          ...c,
+          issue: contributionIssue(c),
+          canRefund: !data.attempt && canReviewRefund(c),
+        })),
       interrupted: !!data.attempt,
       headquarters: hqs.map((hq) => {
         const actor = game.actors.get(hq.actorId),
@@ -206,6 +218,8 @@ class RentForm extends CrewToolsForm {
             .forEach((b) => (b.disabled = true));
           void (async () => {
             const action = button.dataset.rentAction;
+            if (action === "refundMissing")
+              await refundMissingBill(this.actorId!, button.dataset.id!);
             if (action === "clearMarker")
               await clearRentPaymentMarker(this.actorId!);
             if (action === "residence")
@@ -262,7 +276,10 @@ class RentSettings extends CrewToolsForm {
   };
 
   static override PARTS = {
-    content: { template: `modules/${MODULE_ID}/templates/rent-settings.hbs`, scrollable: [".pneuma-window-body"] },
+    content: {
+      template: `modules/${MODULE_ID}/templates/rent-settings.hbs`,
+      scrollable: [".pneuma-window-body"],
+    },
   };
   override getData() {
     if (!game.user?.isGM)

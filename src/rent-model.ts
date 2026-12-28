@@ -48,7 +48,13 @@ export interface CharacterRent {
     description: string;
   }[];
   // Explicit null clears the temporary marker when Foundry merges flag objects.
-  attempt?: { reason: string; before: number; after: number } | null;
+  attempt?: {
+    reason: string;
+    before: number;
+    after: number;
+    contribution?: RentContribution;
+    ledgerIndex?: number;
+  } | null;
 }
 export interface HqRentBill {
   period: string;

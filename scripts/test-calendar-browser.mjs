@@ -85,6 +85,7 @@ try {
       await window.weather?.ensureForecasts([]);
       hooks.clear();
       const modules = {
+        "./resource-lock": { withResourceLock: (work) => work() },
         "./constants": { MODULE_ID: "pneuma-crewtools" },
       };
       for (const [name, source] of Object.entries(sources)) {
@@ -255,7 +256,7 @@ try {
       const gm = { id: "a", name: "GM", active: true, isGM: true };
       window.game = {
         user: gm,
-        users: [gm, { id: "b", name: "Player", active: true, isGM: false }],
+        users: Object.assign([gm, { id: "b", name: "Player", active: true, isGM: false }], { activeGM: gm }),
         folders: [],
         tables: [],
         get journal() {

@@ -32,7 +32,7 @@ declare class FoundryContextMenu {
   constructor(
     container: HTMLElement,
     selector: string,
-    entries: { name: string; icon?: string; callback: () => void }[],
+    entries: { name: string; icon?: string; condition?: () => boolean; callback: () => void }[],
     options?: { eventName?: string; fixed?: boolean; jQuery?: boolean; onOpen?: () => void; onClose?: () => void },
   );
   close(): Promise<void>;

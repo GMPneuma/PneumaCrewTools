@@ -827,21 +827,25 @@ test("homeless Endurance shortcut uses the selected owned character's native rol
       assert.equal(item.id, "endurance");
       return true;
     },
-    async roll() { rolled++; },
+    async roll() {
+      rolled++;
+    },
     wasCritical: () => false,
     render: async () => "Native Endurance dice",
   };
-  f.a.items = [{
-    id: "endurance",
-    name: "Endurance",
-    type: "skill",
-    createRoll(type, actor) {
-      assert.equal(type, "skill");
-      assert.equal(actor, f.a);
-      return roll;
+  f.a.items = [
+    {
+      id: "endurance",
+      name: "Endurance",
+      type: "skill",
+      createRoll(type, actor) {
+        assert.equal(type, "skill");
+        assert.equal(actor, f.a);
+        return roll;
+      },
+      confirmRoll: async (pending) => pending,
     },
-    confirmRoll: async (pending) => pending,
-  }];
+  ];
   f.game.user = f.one;
   await f.api.rollHousingEndurance("A", event);
   assert.equal(rolled, 1);
@@ -862,4 +866,74 @@ test("homeless Endurance shortcut uses the selected owned character's native rol
     /Living on The Street/,
   );
   assert.equal(rolled, 1);
+});
+
+test("a failed refund rollback restores its receipt without replaying the credit", async () => {
+  const f = fixture();
+  await f.prepare();
+  await f.api.issueRent();
+  f.game.user = f.one;
+  await f.api.contributeRent("A", "HQ", "2078-02", 1000);
+  f.game.user = f.two;
+  await f.api.contributeRent("B", "HQ", "2078-02", 500);
+  const page = f.store.recordPage(f.store.actorPayoutJournal("B"), "rent"),
+    update = page.update;
+  let writes = 0;
+  page.update = async function (data) {
+    if (++writes === 2) throw Error("refund receipt failed");
+    return update.call(this, data);
+  };
+  f.game.user = f.gm;
+  const save = f.b.update;
+  let calls = 0;
+  f.b.update = async function (data) {
+    if (++calls === 2) throw Error("rollback failed");
+    return save.call(this, data);
+  };
+  await assert.rejects(f.api.reconcileRent(), /rollback incomplete/);
+  assert.equal(f.b.system.wealth.value, 5000);
+  f.game.user = f.two;
+  const pending = f.api.clearRentPaymentMarker("B");
+  await new Promise((resolve) => setImmediate(resolve));
+  f.dialogs.at(-1).buttons.confirm.callback();
+  await pending;
+  f.game.user = f.gm;
+  await f.api.reconcileRent();
+  assert.equal(f.b.system.wealth.value, 5000);
+});
+test("GM can resolve an orphaned contribution once", async () => {
+  const f = fixture();
+  await f.prepare();
+  await f.api.issueRent();
+  f.game.user = f.one;
+  await f.api.contributeRent("A", "HQ", "2078-02", 700);
+  f.game.user = f.gm;
+  f.load("hq-records").hqPage("HQ").flags["pneuma-crewtools"].rent.bills = [];
+  await f.api.reconcileRent();
+  await f.api.reconcileRent();
+  const c = f.api.characterRent("A").contributions[0];
+  assert.equal(f.api.contributionIssue(c), "HQ bill missing");
+  assert.equal(f.a.system.wealth.value, 4300);
+  const refund = f.api.refundMissingBill("A", c.id);
+  await new Promise((resolve) => setImmediate(resolve));
+  f.dialogs.at(-1).buttons.confirm.callback();
+  await refund;
+  assert.equal(f.a.system.wealth.value, 5000);
+  await assert.rejects(f.api.refundMissingBill("A", c.id), /receipts/);
+});
+
+test("a damaged payment does not block the next character", async () => {
+  const f = fixture();
+  await f.prepare();
+  await f.api.issueRent();
+  for (const user of [f.one, f.two]) {
+    f.game.user = user;
+    await f.api.contributeRent(user.character.id, "HQ", "2078-02", 300);
+  }
+  f.game.user = f.gm;
+  f.store.recordPage(f.store.actorPayoutJournal("A"), "rent").flags[
+    "pneuma-crewtools"
+  ].data.contributions[0].amount = -1;
+  await assert.rejects(f.api.reconcileRent(), /Invalid pending/);
+  assert.equal(f.api.characterRent("B").contributions[0].status, "confirmed");
 });

@@ -2,6 +2,8 @@
 
 Crew management tools for Foundry VTT v13 and the Cyberpunk RED Core system.
 
+The **User Settings** gear lists **Learn Combat** first for players who have yet to finish the Combat Tools tutorial. Click **Done** on the final step to dismiss the shortcut. The walkthrough remains available in Combat Tools settings.
+
 On character sheets, **Skills (86)** shows total skill points, counting difficult skills twice. **Role (Stats 62)** shows the sum of the ten base STATs using maximum LUCK and EMP. These example totals exclude temporary bonuses.
 
 The Improvement Points ledger shows **Total IP awarded** below the current balance. It sums recorded increases, including Crew Tools payouts. Spending and manual balance resets do not affect it. Deleting an award or clearing the ledger removes that history from the total.

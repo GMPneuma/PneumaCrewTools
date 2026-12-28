@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.10 - 2026-12-27
+
+- Show Learn Combat in the User Settings gear until the player finishes the Combat Tools walkthrough.
+- Recover unfinished HQ rent contributions on reconnect, coordinate payments through the active GM and return excess contributions.
+
 ## 2.0.9 - 2026-12-24
 
 - Fix settings forms that could ignore Save when another click handler canceled submission. Prevent duplicate submissions while a save is in progress.

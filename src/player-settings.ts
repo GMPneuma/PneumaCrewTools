@@ -231,7 +231,7 @@ export function addPlayerSettingsGear(root: HTMLElement): void {
     }
   }
 
-  const entries = playerSettingsModules().map((module) => ({
+  const entries: ConstructorParameters<typeof PlayerSettingsContextMenu>[2] = playerSettingsModules().map((module) => ({
       name: module.title + (module.available ? "" : " — No player settings"),
       icon: module.available
         ? '<i class="fas fa-sliders"></i>'
@@ -241,6 +241,20 @@ export function addPlayerSettingsGear(root: HTMLElement): void {
           void createPlayerModuleSettings(module.id).render({ force: true });
       },
     }));
+  const combat = "pneuma-combattools";
+  const tutorial = game.settings.menus.get(combat + ".playerTutorial");
+  if (tutorial && !tutorial.restricted && game.modules.get(combat)?.active) {
+    entries.unshift({
+      name: game.i18n.localize(tutorial.label),
+      icon: '<i class="fas fa-graduation-cap"></i>',
+      condition: () => !!game.user && !game.user.isGM &&
+        game.user.getFlag(combat, "playerTutorialComplete") !== true,
+      callback: () => {
+        const app = foundry.applications.instances.get("pneuma-player-tutorial") ?? new tutorial.type();
+        void app.render({ force: true });
+      },
+    });
+  }
   const styles = game.settings.menus.get("pneuma-visualtools.quickStyles");
   if (styles && !styles.restricted && game.modules.get("pneuma-visualtools")?.active) {
     entries.push({

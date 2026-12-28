@@ -25,6 +25,7 @@ import {
   housingReminder,
   DEFAULT_HOUSING,
   DEFAULT_LIFESTYLES,
+  type RentContribution,
   type RentBill,
   parseRentModifiers,
   rentCharge,
@@ -407,8 +408,103 @@ export function saveResidence(
     else await saveCharacterRent(actor, data);
   });
 }
-// Older versions could leave a marker after a successful payment. Owners can
-// clear it explicitly; this operation never changes money, bills or receipts.
+function transactions(actor: FoundryActor) {
+  return (
+    (actor.system as { wealth: { transactions?: unknown[][] } }).wealth
+      .transactions ?? []
+  );
+}
+function refundReason(id: string) {
+  return "HQ rent refund [" + id + "]";
+}
+function refunded(actor: FoundryActor, id: string) {
+  return transactions(actor).some((row) => row[1] === refundReason(id));
+}
+
+export function contributionIssue(c: RentContribution) {
+  if (
+    !getHeadquarters(false).headquarters.some((h) => h.actorId === c.hqId) ||
+    !game.actors.get(c.hqId)
+  )
+    return "HQ missing";
+  if (!hqPage(c.hqId)) return "HQ page unavailable";
+  if (!canPayHq(c.hqId)) return "Waiting for a GM or HQ page owner";
+  if (!readHqRent(c.hqId).bills.some((b) => b.period === c.period))
+    return "HQ bill missing";
+  return "";
+}
+export function canReviewRefund(c: RentContribution) {
+  return (
+    game.user?.isGM &&
+    !!contributionIssue(c) &&
+    !readHqRent(c.hqId).bills.some(
+      (b) =>
+        b.period === c.period || b.contributions.some((r) => r.id === c.id),
+    )
+  );
+}
+
+export function refundMissingBill(actorId: string, id: string) {
+  return queueAction(async () => {
+    requireGM();
+    const actor = owner(actorId);
+    const check = () => {
+      requireGM();
+      const data = characterRent(actorId),
+        c = data.contributions.find((row) => row.id === id);
+      if (
+        !id ||
+        !c ||
+        c.status !== "pending" ||
+        data.attempt ||
+        !Number.isSafeInteger(c.amount) ||
+        c.amount <= 0 ||
+        !canReviewRefund(c)
+      )
+        throw Error(
+          "Check the current HQ bill and payment receipts before proceeding.",
+        );
+      return { data, c };
+    };
+    const original = check().c;
+    if (
+      !(await new Promise<boolean>((resolve) =>
+        crewDialog({
+          title: "Refund missing HQ bill",
+          content:
+            "<p>Check the HQ receipts and " +
+            esc(actor.name) +
+            "'s ledger for " +
+            esc(original.hqName) +
+            " (" +
+            esc(original.period) +
+            "). Confirm only if the " +
+            original.amount +
+            " eb payment was deducted and never applied or refunded.</p>",
+          buttons: {
+            confirm: { label: "Confirm refund", callback: () => resolve(true) },
+            cancel: { label: "Cancel", callback: () => resolve(false) },
+          },
+          default: "cancel",
+          close: () => resolve(false),
+        }).render({ force: true }),
+      ))
+    )
+      return;
+    const { data, c } = check();
+    if (JSON.stringify(c) !== JSON.stringify(original))
+      throw Error("Payment changed. Reopen Rent & Lifestyle.");
+    const after = structuredClone(data);
+    Object.assign(
+      after.contributions.find((row) => row.id === id)!,
+      { status: "confirmed", applied: 0, refunded: c.amount },
+    );
+    if (refunded(actor, id)) await saveCharacterRent(actor, after);
+    else await payAndSave(actor, data, after, -c.amount, refundReason(id), id);
+  });
+}
+
+// Match interrupted HQ writes against the native ledger before unlocking payments.
 export function clearRentPaymentMarker(actorId: string): Promise<void> {
   return queueAction(async () => {
     owner(actorId);
@@ -424,7 +520,7 @@ export function clearRentPaymentMarker(actorId: string): Promise<void> {
           data.attempt!.before +
           " to " +
           data.attempt!.after +
-          " eb.</p><p>A previous payment was interrupted or did not finish saving correctly. This will allow payments again without changing your money, bills or receipts. Before continuing, check your character money ledger and paid bills to avoid paying twice.</p>",
+          " eb.</p><p>A previous payment was interrupted or did not finish saving correctly. This checks the ledger and can restore a recorded HQ contribution or refund receipt. It does not move money. Before continuing, check your character money ledger and paid bills to avoid paying twice.</p>",
         buttons: {
           confirm: {
             label: "Allow Payments Again",
@@ -444,6 +540,68 @@ export function clearRentPaymentMarker(actorId: string): Promise<void> {
       throw new Error(
         "Payment changed. Reopen Rent & Lifestyle and try again.",
       );
+    const attempt = current.attempt!;
+    const actor = owner(actorId),
+      ledger = transactions(actor);
+    if (attempt.contribution && attempt.ledgerIndex !== undefined) {
+      const entry = ledger[attempt.ledgerIndex];
+      const balance = (actor.system as { wealth: { value: number } }).wealth
+        .value;
+      if (entry?.[1] === attempt.reason) {
+        const receipt = attempt.contribution;
+        const index = current.contributions.findIndex(
+          (c) => c.id === receipt.id,
+        );
+        if (index < 0) current.contributions.push(receipt);
+        else current.contributions[index] = receipt;
+      } else if (
+        ledger.length !== attempt.ledgerIndex ||
+        balance !== attempt.before
+      ) {
+        throw Error(
+          "Payment ledger changed. Verify the HQ payment before clearing the issue.",
+        );
+      }
+    } else if (
+      attempt.reason.startsWith("HQ rent overpayment refund") &&
+      attempt.after > attempt.before
+    ) {
+      const matches = current.contributions.filter(
+        (c) => c.status === "pending" && attempt.reason.endsWith(c.hqName),
+      );
+      const recorded = ledger.some(
+        (row) =>
+          row[1] === attempt.reason &&
+          row[0] ===
+            "Increased by " +
+              (attempt.after - attempt.before) +
+              " to " +
+              attempt.after,
+      );
+      if (recorded) {
+        const c = matches[0];
+        const receipt =
+          c &&
+          readHqRent(c.hqId)
+            .bills.find((b) => b.period === c.period)
+            ?.contributions.find((r) => r.id === c.id);
+        if (
+          matches.length !== 1 ||
+          !receipt ||
+          receipt.actorId !== actorId ||
+          receipt.refund !== attempt.after - attempt.before ||
+          receipt.amount + receipt.refund !== c.amount
+        )
+          throw Error(
+            "Ambiguous refund. Review both Journals before clearing.",
+          );
+        Object.assign(c, {
+          status: "confirmed",
+          applied: receipt.amount,
+          refunded: receipt.refund,
+        });
+      }
+    }
     current.attempt = null;
     await writeRecord(
       actorPayoutJournal(actorId)!,
@@ -462,6 +620,7 @@ async function payAndSave(
   after: CharacterRent,
   amount: number,
   reason: string,
+  contributionId?: string,
 ) {
   if (before.attempt)
     throw new Error(
@@ -474,6 +633,14 @@ async function payAndSave(
       reason,
       before: change.change.before,
       after: change.change.after,
+      ...(contributionId
+        ? {
+            contribution: after.contributions.find(
+              (c) => c.id === contributionId,
+            ),
+            ledgerIndex: transactions(actor).length,
+          }
+        : {}),
     },
   });
   let updated = false;
@@ -662,8 +829,9 @@ export function contributeRent(
       throw new Error(
         "Your pending payments already cover some or all of this rent.",
       );
+    const contributionId = createUniqueId();
     after.contributions.push({
-      id: createUniqueId(),
+      id: contributionId,
       hqId,
       hqName: hq.name,
       period,
@@ -676,7 +844,14 @@ export function contributeRent(
       before,
       after,
       amount,
-      "HQ rent contribution — " + hq.name + " — " + displayDate(bill.date),
+      "HQ rent contribution — " +
+        hq.name +
+        " — " +
+        displayDate(bill.date) +
+        " [" +
+        contributionId +
+        "]",
+      contributionId,
     );
     await reconcileRentPayments(actorId);
   });
@@ -696,80 +871,89 @@ function canSettleRent(): boolean {
 // Run inside the existing local queue. Other clients retain pending contributions.
 async function reconcileRentPayments(actorId?: string): Promise<void> {
   if (!canSettleRent() || !game.user) return;
-  for (const actor of game.actors) {
-    if (actorId && actor.id !== actorId) continue;
-    if (!game.user.isGM && !actor.testUserPermission(game.user, "OWNER"))
-      continue;
-    if (!actorPayoutJournal(actor.id)) continue;
-    let data = characterRent(actor.id);
-    if (data.attempt) continue;
-    for (const pending of data.contributions.filter(
-      (c) => c.status === "pending",
-    )) {
-      if (
-        !pending.id ||
-        !Number.isSafeInteger(pending.amount) ||
-        pending.amount <= 0
-      )
-        throw new Error(
-          "Invalid pending rent contribution in " + actor.name + "'s Journal.",
-        );
-      if (
-        !getHeadquarters(false).headquarters.some(
-          (hq) => hq.actorId === pending.hqId,
-        )
-      )
+  const failures: string[] = [];
+  for (const actor of actorId ? [game.actors.get(actorId)] : game.actors) {
+    if (!actor) continue;
+    try {
+      if (!game.user.isGM && !actor.testUserPermission(game.user, "OWNER"))
         continue;
-      const hq = game.actors.get(pending.hqId);
-      if (!hq || !canPayHq(hq.id)) continue;
-      const state = hqRent(hq),
-        bill = state?.bills.find((b) => b.period === pending.period);
-      if (!hq || !state || !bill) continue;
-      let receipt = bill.contributions.find((c) => c.id === pending.id);
-      if (!receipt) {
-        const applied = Math.min(
-          pending.amount,
-          Math.max(0, bill.charge.amount - bill.paid),
-        );
-        receipt = {
-          id: pending.id,
-          actorId: actor.id,
-          actorName: actor.name,
-          amount: applied,
-          refund: pending.amount - applied,
-        };
-        bill.contributions.push(receipt);
-        bill.paid += applied;
+      if (!actorPayoutJournal(actor.id)) continue;
+      let data = characterRent(actor.id);
+      if (data.attempt) continue;
+      for (const pending of data.contributions.filter(
+        (c) => c.status === "pending",
+      )) {
+        if (
+          !pending.id ||
+          !Number.isSafeInteger(pending.amount) ||
+          pending.amount <= 0
+        )
+          throw new Error(
+            "Invalid pending rent contribution in " +
+              actor.name +
+              "'s Journal.",
+          );
+        if (
+          !getHeadquarters(false).headquarters.some(
+            (hq) => hq.actorId === pending.hqId,
+          )
+        )
+          continue;
+        const hq = game.actors.get(pending.hqId);
+        if (!hq || !canPayHq(hq.id)) continue;
+        const state = hqRent(hq),
+          bill = state?.bills.find((b) => b.period === pending.period);
+        if (!hq || !state || !bill) continue;
+        let receipt = bill.contributions.find((c) => c.id === pending.id);
+        if (!receipt) {
+          const applied = Math.min(
+            pending.amount,
+            Math.max(0, bill.charge.amount - bill.paid),
+          );
+          receipt = {
+            id: pending.id,
+            actorId: actor.id,
+            actorName: actor.name,
+            amount: applied,
+            refund: pending.amount - applied,
+          };
+          bill.contributions.push(receipt);
+          bill.paid += applied;
+          if (!canSettleRent()) return;
+          await saveHqRent(hq, state);
+        }
         if (!canSettleRent()) return;
-        await saveHqRent(hq, state);
+        if (
+          receipt.actorId !== actor.id ||
+          receipt.amount + receipt.refund !== pending.amount
+        )
+          throw new Error(
+            "HQ rent receipt does not match " +
+              actor.name +
+              "'s pending payment. Review the Journals.",
+          );
+        const after = structuredClone(data),
+          result = after.contributions.find((c) => c.id === pending.id)!;
+        result.status = "confirmed";
+        result.applied = receipt.amount;
+        result.refunded = receipt.refund;
+        if (receipt.refund && !refunded(actor, pending.id))
+          await payAndSave(
+            actor,
+            data,
+            after,
+            -receipt.refund,
+            refundReason(pending.id),
+            pending.id,
+          );
+        else await saveCharacterRent(actor, after);
+        data = after;
       }
-      if (!canSettleRent()) return;
-      if (
-        receipt.actorId !== actor.id ||
-        receipt.amount + receipt.refund !== pending.amount
-      )
-        throw new Error(
-          "HQ rent receipt does not match " +
-            actor.name +
-            "'s pending payment. Review the Journals.",
-        );
-      const after = structuredClone(data),
-        result = after.contributions.find((c) => c.id === pending.id)!;
-      result.status = "confirmed";
-      result.applied = receipt.amount;
-      result.refunded = receipt.refund;
-      if (receipt.refund)
-        await payAndSave(
-          actor,
-          data,
-          after,
-          -receipt.refund,
-          "HQ rent overpayment refund — " + pending.hqName,
-        );
-      else await saveCharacterRent(actor, after);
-      data = after;
+    } catch (error) {
+      failures.push(actor.name + ": " + String(error));
     }
   }
+  if (failures.length) throw Error(failures.join("\n"));
 }
 function rentSnapshot(actorId: string): CharacterRent {
   return (
@@ -869,19 +1053,41 @@ export function registerRentReconciliation(): void {
   };
   Hooks.once("ready", reconcile);
   Hooks.on("userConnected", reconcile);
+  const changed = new Set<string>();
+  let scheduled = false;
+  function refresh(actorId?: string) {
+    if (!canSettleRent()) return;
+    changed.add(actorId ?? "");
+    if (scheduled) return;
+    scheduled = true;
+    void queueAction(async () => {
+      scheduled = false;
+      const ids = [...changed];
+      changed.clear();
+      if (ids.includes("")) return reconcileRentPayments();
+      for (const id of ids)
+        await reconcileRentPayments(id).catch((error) =>
+          ui.notifications.error(String(error)),
+        );
+    }).catch((error) => ui.notifications.error(String(error)));
+  }
   // Ignore our own writes so an unsuccessful refund cannot create an automatic retry loop.
   Hooks.on("updateJournalEntryPage", (page, _changes, _options, userId) => {
     if (
       userId !== game.user?.id &&
       page.getFlag?.(MODULE_ID, "recordKey") === RENT_KEY
     )
-      reconcile();
+      refresh(
+        page.parent?.getFlag?.(MODULE_ID, "actorId") as string | undefined,
+      );
   });
   Hooks.on("createJournalEntryPage", (page, _options, userId) => {
     if (
       userId !== game.user?.id &&
       page.getFlag?.(MODULE_ID, "recordKey") === RENT_KEY
     )
-      reconcile();
+      refresh(
+        page.parent?.getFlag?.(MODULE_ID, "actorId") as string | undefined,
+      );
   });
 }

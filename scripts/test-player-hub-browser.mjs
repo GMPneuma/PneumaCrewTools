@@ -87,12 +87,12 @@ try {
       .locator(".hub-actions button")
       .allTextContents()
       .then((labels) => labels.map((s) => s.trim().replace(/\s+/g, " "))),
-    ["Spend Downtime", "Rent & Lifestyle", "View HQ", "Faction Reputation"],
+    ["Spend Downtime", "Treatment", "Rent & Lifestyle", "View HQ", "Spend IP", "Faction Reputation"],
   );
   const alignment = await page.evaluate(() => {
     const tiles = Array.from(document.querySelectorAll(".hub-metrics > div"));
     const buttons = Array.from(
-      document.querySelectorAll(".hub-actions button"),
+      document.querySelectorAll(".hub-actions button:not([data-hub-treatment], [data-hub-spend-ip])"),
     );
     return tiles.map((tile, i) => {
       const t = tile.getBoundingClientRect(),
@@ -135,13 +135,15 @@ try {
   assert.equal(bounds.overflow, false);
   assert.ok(
     bounds.status < bounds.payout,
-    "dashboard stays smaller than an expanded payout",
+    "dashboard stays smaller than an expanded payout "+JSON.stringify(bounds),
   );
   data.status.moraleBoost = true;
   await page
     .locator(".window-content")
     .evaluate((el, html) => (el.innerHTML = html), template(data));
   const moraleBox = await page.locator("[data-hub-morale]").boundingBox();
+  const ipBox=await page.locator("[data-hub-spend-ip]").boundingBox();
+  assert.ok(moraleBox.y >= ipBox.y + ipBox.height,"Morale cannot cover Spend IP");
   const hqBox = await page.locator("[data-hub-headquarters]").boundingBox();
   assert.ok(
     Math.abs(moraleBox.x - hqBox.x) < 1 &&
@@ -702,6 +704,7 @@ try {
       "expire",
       "downtime",
       "adjustDowntime",
+      "techRecovery",
       "hqIp",
       "headquarters",
     ],

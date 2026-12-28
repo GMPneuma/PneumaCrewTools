@@ -115,7 +115,7 @@ try {
       const gm = { id: "gm", name: "GM", active: true, isGM: true };
       globalThis.game = {
         user: gm,
-        users: [gm],
+        users: Object.assign([gm], {activeGM:gm}),
         world: { id: "w1" },
         modules: new Map([[ns, { version: "0.6.1" }]]),
         actors: [],

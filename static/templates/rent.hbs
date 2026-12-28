@@ -122,7 +122,14 @@
         Processing</legend>{{#each pending}}<p>{{hqName}}
           ·
           {{amount}}
-          eb · processing automatically</p>{{/each}}</fieldset>{{/if}}
+          eb
+          {{#if issue}}{{issue}}{{else}}processing automatically{{/if}}
+          {{period}}
+          {{#if canRefund}}<button
+              type="button"
+              data-rent-action="refundMissing"
+              data-id="{{id}}"
+            >Review refund</button>{{/if}}</p>{{/each}}</fieldset>{{/if}}
   {{#each headquarters}}<fieldset
       class="payout-heading hub-status"
       data-hq-rent

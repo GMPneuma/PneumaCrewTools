@@ -127,6 +127,7 @@ try {
             this.menu = document.createElement("nav");
             this.menu.id = "context-menu";
             for (const entry of entries) {
+              if (entry.condition && !entry.condition()) continue;
               const button = document.createElement("button");
               button.textContent = entry.name;
               button.onclick = () => {
@@ -153,7 +154,7 @@ try {
         data: { fields: { StringField, BooleanField } },
       };
       window.game = {
-        user: { isGM: false },
+        user: { isGM: false, getFlag: (scope, key) => scope === id && key === "playerTutorialComplete" && window.completed },
         i18n: { localize: (label) => label },
         modules: new Map([
           [id, { id, title: "Pneuma's Combat Tools", active: true }],
@@ -165,7 +166,7 @@ try {
               key,
               {
                 namespace: id,
-                scope: "client",
+                scope: "user",
                 config: true,
                 type: String,
                 name: "HUD style",
@@ -175,7 +176,7 @@ try {
               id + ".hide",
               {
                 namespace: id,
-                scope: "client",
+                scope: "user",
                 config: true,
                 type: Boolean,
                 name: "Hide HUD",
@@ -193,7 +194,10 @@ try {
               },
             ],
           ]),
-          menus: new Map([["pneuma-visualtools.quickStyles", {
+          menus: new Map([[id + ".playerTutorial", {
+            namespace: id, name: "Player Tutorial", label: "Learn Combat", restricted: false,
+            type: class { render() { document.body.dataset.tutorialOpened = "true"; } }
+          }], ["pneuma-visualtools.quickStyles", {
             namespace: "pneuma-visualtools", name: "Quick Styles", restricted: false,
             type: class { render() { document.body.dataset.stylesOpened = "true"; } }
           }]]),
@@ -218,7 +222,22 @@ try {
 
   const gear = page.getByRole("button", { name: "User Settings" });
   assert.equal(await gear.count(), 1);
+  const shortcut = page.locator("#context-menu").getByRole("button", {name:"Learn Combat"});
+  await page.evaluate(() => { game.user.isGM = true; });
   await gear.click();
+  assert.equal(await shortcut.count(), 0);
+  await gear.press("Escape");
+  await page.evaluate(() => { game.user.isGM = false; });
+  await gear.click();
+  assert.equal(await page.locator("#context-menu button").first().textContent(), "Learn Combat");
+  await shortcut.click();
+  assert.equal(await page.locator("body").getAttribute("data-tutorial-opened"), "true");
+  await gear.click();
+  assert.equal(await shortcut.count(), 1);
+  await gear.press("Escape");
+  await page.evaluate(() => { window.completed = true; });
+  await gear.click();
+  assert.equal(await shortcut.count(), 0);
   assert.equal(await gear.getAttribute("aria-expanded"), "true");
   await gear.press("Escape");
   assert.equal(await gear.getAttribute("aria-expanded"), "false");

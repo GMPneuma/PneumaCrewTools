@@ -1792,6 +1792,20 @@ body:has(#pneuma-crewtools-calendar.pneuma-calendar--docked) #logo {
   font-size: 0.75rem;
   font-weight: 400;
 }
+/* Leave room for the second action row above the payout list. */
+.pneuma-crewtools .hub-status:has([data-hub-treatment]) {
+  padding-block: 0.15rem;
+}
+.pneuma-crewtools .hub-status:has([data-hub-treatment]) .hub-status-heading,
+.pneuma-crewtools .hub-status:has([data-hub-treatment]) .hub-metrics {
+  margin-bottom: 0.2rem;
+}
+.pneuma-crewtools .hub-status:has([data-hub-treatment]) .hub-metrics > div {
+  padding-block: 0.1rem;
+}
+.pneuma-crewtools .hub-status:has([data-hub-treatment]) .hub-actions {
+  row-gap: 0.15rem;
+}
 .pneuma-crewtools .hub-actions {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -4520,7 +4534,7 @@ body:has(
 
 .pneuma-crewtools .hub-actions [data-hub-morale] {
   grid-column: 3;
-  grid-row: 2;
+  grid-row: auto;
 }
 
 /* Public shortcut slots leave contributor colors and animations untouched. */
