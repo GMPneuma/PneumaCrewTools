@@ -64,6 +64,7 @@ export interface PayoutAcknowledgmentAward {
 }
 
 interface InboxCard {
+  actorId: string;
   id: string;
   sessionLabel: string;
   inGameDate: string;
@@ -165,7 +166,12 @@ export function registerPayoutInboxSettings(): void {
 }
 
 export function openPlayerHub(): void {
+  openPlayerHubForActor();
+}
+
+export function openPlayerHubForActor(actorId?: string): void {
   if (!payoutInbox?.rendered) payoutInbox = new PlayerHub();
+  if (actorId) payoutInbox.selectActor(actorId);
   payoutInbox.render({ force: true });
 }
 
@@ -249,6 +255,10 @@ export async function createPayoutAcknowledgments(
 }
 
 export class PlayerHub extends CrewToolsForm {
+  selectActor(actorId: string): void {
+    this.#selectedActorId = actorId;
+  }
+
   getSelectedActorId(): string | undefined {
     return this.#displayedActorId;
   }
@@ -399,7 +409,7 @@ export class PlayerHub extends CrewToolsForm {
       });
     root
       .querySelector("[data-hub-headquarters]")
-      ?.addEventListener("click", openHeadquarters);
+      ?.addEventListener("click", () => openHeadquarters());
     root
       .querySelector("[data-hub-spend-ip]")
       ?.addEventListener("click", () =>
@@ -676,6 +686,7 @@ function buildInboxCards(
       acknowledgment.actorId,
     );
     cards.set(key, {
+      actorId: acknowledgment.actorId,
       id: acknowledgment.id,
       sessionLabel: acknowledgment.sessionLabel || "Payout",
       inGameDate:
@@ -698,6 +709,7 @@ function buildInboxCards(
   for (const roll of pendingRolls) {
     const key = keyFor(roll.payoutRecordId, roll.userId, roll.actorId);
     const card = cards.get(key) ?? {
+      actorId: roll.actorId,
       id: roll.id,
       sessionLabel: "Payout",
       inGameDate: "Date not recorded",

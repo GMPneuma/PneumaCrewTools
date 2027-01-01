@@ -1,8 +1,9 @@
-<div class="payout-inbox-form">
+<div class="payout-inbox-form{{#if gmDashboard}} campaign-dashboard{{/if}}">
 
   {{#if gmDashboard}}
+    <aside class="campaign-controls" aria-label="GM actions">
     <fieldset class="payout-heading hub-status gm-dashboard-panel">
-      <legend><i class="fas fa-gauge-high"></i> GM Action</legend>
+      <legend><i class="fas fa-gauge-high"></i> GM Actions</legend>
       <div class="gm-dashboard-actions">
         <button type="button" data-gm-dashboard-action="payout"><i
             class="fas fa-coins"
@@ -21,7 +22,7 @@
         <button type="button" data-gm-dashboard-action="calendar"><i
             class="fas fa-calendar"
           ></i>
-          Modify GameTime Date</button>
+          Edit Campaign Date</button>
         <button type="button" data-gm-dashboard-action="rent"><i
             class="fas fa-house"
           ></i>
@@ -38,7 +39,7 @@
         <button type="button" data-gm-dashboard-action="expire"><i
             class="fas fa-hourglass-end"
           ></i>
-          Expire Outstanding Downtime</button>
+          Expire Unused Downtime</button>
         <button type="button" data-gm-dashboard-action="downtime"><i
             class="fas fa-hourglass-half"
           ></i>
@@ -51,13 +52,13 @@
             type="button"
             data-gm-dashboard-action="techRecovery"
           ><i class="fas fa-unlock" aria-hidden="true"></i>
-            Review / Clear TECH Blocker</button>{{else}}<button
+            Review TECH Blocker</button>{{else}}<button
             type="button"
             data-gm-dashboard-action="techRecovery"
             disabled
             title="No interrupted TECH actions need review"
           ><i class="fas fa-unlock" aria-hidden="true"></i>
-            Review / Clear TECH Blocker</button>{{/if}}
+            Review TECH Blocker</button>{{/if}}
       </div>
     </fieldset>
     <fieldset class="payout-heading hub-status gm-dashboard-panel">
@@ -73,6 +74,61 @@
           Manage Headquarters</button>
       </div>
     </fieldset>
+    </aside>
+    <div class="campaign-main">
+    {{#with campaign}}
+      <section class="crew-campaign" data-campaign aria-label="Campaign overview">
+        <header class="campaign-totals">
+          <button type="button" class="campaign-date" data-gm-dashboard-action="calendar"
+            title="Edit campaign date" aria-label="Edit campaign date, {{date}}">
+            <i class="fas fa-calendar-days" aria-hidden="true"></i> {{date}}
+          </button>
+          <span>{{wealth}} eb held</span>
+          <span>{{ip}} HQ IP</span>
+        </header>
+        <nav aria-label="Campaign views">
+          {{#each tabs}}<button type="button" data-tab="{{name}}" aria-pressed="{{active}}">{{label}}</button>{{/each}}
+        </nav>
+        {{#if overview}}
+          <div class="campaign-tools">
+            <label><input type="checkbox" data-attention {{#if attention}}checked{{/if}}> Needs attention only</label>
+            <details data-columns {{#if settingsOpen}}open{{/if}}>
+              <summary>Columns</summary>
+              <div>{{#each options}}<label><input type="checkbox" data-column="{{name}}" {{#if visible}}checked{{/if}}> {{name}}</label>{{/each}}</div>
+            </details>
+          </div>
+        {{/if}}
+        {{#if member}}<div>Showing {{member}} <button type="button" data-tab="Pending">Show everyone</button></div>{{/if}}
+        {{#each issues}}<p class="campaign-danger">{{this}}</p>{{/each}}
+        {{#if explanation}}<small>{{explanation}}</small>{{/if}}
+        {{#unless emptyFactions}}
+        <div class="campaign-scroll">
+          <table aria-label="{{page}}">
+            <thead><tr>{{#each columns}}
+              <th aria-sort="{{sort}}"><button type="button" data-sort="{{n}}">{{name}}</button></th>
+            {{/each}}</tr></thead>
+            <tbody>
+              {{#each rows}}
+                <tr data-member="{{id}}">{{#each cells}}
+                  <td class="campaign-{{tone}}" title="{{title}}">
+                    {{#if action}}
+                      {{#if image}}<button type="button" data-command="sheet" title="Open character sheet" aria-label="Open {{text}} character sheet"><img src="{{image}}" alt="" loading="lazy"></button>{{/if}}
+                      <button type="button" data-command="{{action}}" data-faction="{{faction}}" data-faction-name="{{factionName}}" title="{{title}}">
+                        {{#if online}}<i class="fas fa-circle campaign-good" aria-label="Online"></i>{{/if}}
+                        {{text}}
+                      </button>
+                    {{else}}
+                      {{text}}
+                    {{/if}}
+                  </td>
+                {{/each}}</tr>
+              {{else}}<tr><td colspan="{{columns.length}}">{{#if attention}}No matching entries.{{else}}No entries to show.{{/if}}</td></tr>{{/each}}
+            </tbody>
+          </table>
+        </div>
+        {{/unless}}
+      </section>
+    {{/with}}
   {{else}}
     <fieldset class="payout-heading hub-status">
       <legend><i class="fas fa-user"></i> Current Status</legend>
@@ -386,7 +442,7 @@
     {{/if}}
   {{/if}}
   <h2 class="hub-payout-heading"><i class="fas fa-coins"></i>
-    {{#if gmDashboard}}Outstanding Acknowledgements & Rolls{{else}}Payouts{{/if}}</h2>
+    {{#if gmDashboard}}Pending Acknowledgements & Rolls{{else}}Payouts{{/if}}</h2>
 
   {{#if isGM}}
     <section class="inbox-gm-panel">
@@ -422,7 +478,7 @@
 
   {{#unless hasItems}}
     <p class="inbox-empty"><i class="fas fa-check-circle"></i>
-      {{#if gmDashboard}}No outstanding acknowledgements or rolls.{{else}}No
+      {{#if gmDashboard}}No pending acknowledgements or rolls.{{else}}No
         payouts are waiting for acknowledgement.{{/if}}</p>
   {{/unless}}
 
@@ -430,6 +486,7 @@
     {{#each cards}}
       <details
         class="inbox-card {{statusClass}}"
+        data-inbox-member="{{actorId}}"
         data-inbox-expanded="{{expanded}}"
       >
         <summary class="inbox-card-header">
@@ -497,4 +554,5 @@
       </details>
     {{/each}}
   </section>
+  {{#if gmDashboard}}</div>{{/if}}
 </div>

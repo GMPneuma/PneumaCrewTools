@@ -52,6 +52,7 @@ function fixture() {
         return "02-06-2078";
       },
     },
+    "./campaign-panel": {CampaignPanel: class { data(){return {}} bind(){} }},
     "./payout-inbox": { PlayerHub },
     "./constants": { MODULE_ID: "pneuma-crewtools" },
     "./calendar": { openCampaignCalendar: () => calls.push("calendar") },

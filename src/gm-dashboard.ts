@@ -1,3 +1,4 @@
+import { CampaignPanel } from "./campaign-panel";
 import { crewDialog } from "./crew-dialog";
 import { openPayoutHistoryExport } from "./payout-history-export";
 import {
@@ -29,20 +30,24 @@ import { coalesceRefresh, isCrewPage } from "./ui-refresh";
 // Reuse the inbox's pending records and guarded GM controls, rather than maintaining another queue.
 export class GMDashboard extends PlayerHub {
   private busy = false;
+  private readonly campaign = new CampaignPanel();
   constructor(private readonly openPayout: () => void) {
     super();
   }
   static override DEFAULT_OPTIONS: CrewApplicationOptions = {
     id: MODULE_ID + "-gm-dashboard",
-    position: { height: 680 },
-    window: { title: "Crew Tools GM Dashboard" },
+    position: { width: 1100, height: 710 },
+    window: { title: "Crew Tools — GM Campaign Dashboard" },
   };
   override getData() {
     if (!game.user?.isGM) throw new Error("Only a GM can open this dashboard.");
+    const inbox = super.getData();
+    const interruptedPayouts = unresolvedPayoutAttempts().length;
     return {
-      ...super.getData(),
+      ...inbox,
+      campaign: this.campaign.data(inbox.cards, interruptedPayouts),
       gmDashboard: true,
-      interruptedPayouts: unresolvedPayoutAttempts().length,
+      interruptedPayouts,
       interruptedTech: accessibleCrewActors().filter((actor) =>
         interruptedTechAttempt(actor.id),
       ).length,
@@ -50,6 +55,7 @@ export class GMDashboard extends PlayerHub {
   }
   override activateListeners(html: HTMLElement): void {
     super.activateListeners(html);
+    this.campaign.bind(html, () => this.render({focus:false}));
     html
       ?.querySelectorAll<HTMLButtonElement>("[data-gm-dashboard-action]")
       .forEach((button) => {
@@ -309,11 +315,27 @@ export function openDashboard(openPayout: () => void): void {
   if (!listening) {
     listening = true;
     const refresh = coalesceRefresh(() => {
-      if (dashboard?.rendered) dashboard.render();
+      if (dashboard?.rendered) dashboard.render({focus:false});
     });
     const refreshPage = (page: FoundryJournalPage) => {
       if (dashboard?.rendered && isCrewPage(page)) refresh();
     };
+    Hooks.on("userConnected", refresh);
+    Hooks.on("updateUser", (_user, changes) => {
+      if (["character", "role", "active", "name"].some(key => key in changes)) refresh();
+    });
+    const refreshActor = (actor: FoundryActor) => {
+      if (dashboard?.rendered && (actor.type === "character" || actor.type === "container")) refresh();
+    };
+    Hooks.on("createActor", refreshActor);
+    Hooks.on("updateActor", refreshActor);
+    Hooks.on("deleteActor", refreshActor);
+    for (const hook of ["createItem","updateItem","deleteItem"] as const) {
+      Hooks.on(hook, item => { if (item.parent) refreshActor(item.parent); });
+    }
+    Hooks.on("updateWorldTime", (time, delta) => {
+      if (Math.floor(time/86400) !== Math.floor((time-delta)/86400)) refresh();
+    });
     Hooks.on("createJournalEntryPage", refreshPage);
     Hooks.on("updateJournalEntryPage", refreshPage);
     Hooks.on("deleteJournalEntryPage", refreshPage);

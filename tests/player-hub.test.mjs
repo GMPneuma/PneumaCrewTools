@@ -278,6 +278,19 @@ test("hub displays current character values and Journal balance while retaining 
   f.actor.system.wealth.value = 0;
   assert.equal(new f.inbox.PlayerHub().getData().status.money, "0");
 });
+test("GM roster opens and retargets a single Player Hub by actor ID", () => {
+  const f = fixture();
+  f.game.user = f.gm;
+  f.inbox.openPlayerHubForActor("a2");
+  const hub = f.renders[0].app;
+  assert.equal(hub.getData().status.actorId, "a2");
+  f.inbox.openPlayerHubForActor("a1");
+  assert.equal(f.renders[1].app, hub);
+  assert.equal(hub.getData().status.actorId, "a1");
+  f.game.user = f.p1 ?? f.game.users.find(user => !user.isGM);
+  f.inbox.openPlayerHubForActor("a2");
+  assert.equal(hub.getData().status.actorId, "a1");
+});
 test("dashboard selector is Actor-based and excludes unowned characters for players", () => {
   const f = fixture();
   assert.equal(f.status.getHubStatus("a2").actorId, "a1");

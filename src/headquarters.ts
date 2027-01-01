@@ -477,16 +477,21 @@ export async function saveHeadquarters(input: {
       await saveHqRentRecord(actor, rental);
       return actor.id;
     }
-    const created = await foundry.documents.Actor.implementation.create({
-      name,
-      type: "container",
-      img: `modules/${MODULE_ID}/images/headquarters.svg`,
-      folder: folderId,
-      ownership: { default: 2 },
-      flags: {
-        "cyberpunk-red-core": { ...STASH_FLAGS },
+    // CPR's single-container create() forces shop defaults and returns no actor.
+    const [created] = await foundry.documents.Actor.implementation.createDocuments([
+      {
+        name,
+        type: "container",
+        img: `modules/${MODULE_ID}/images/headquarters.svg`,
+        folder: folderId,
+        prototypeToken: { disposition: 0 },
+        ownership: { default: 2 },
+        flags: {
+          "cyberpunk-red-core": { ...STASH_FLAGS },
+        },
       },
-    });
+    ]);
+    if (!created?.id) throw new Error("Foundry did not create the HQ container.");
     try {
       await ensureHqPages(created, data, rental);
     } catch (error) {
@@ -518,8 +523,13 @@ export async function buyHqImprovement(
       throw new Error(
         "Enter an improvement name (up to 100 characters) and notes (up to 1000).",
       );
-    if (!Number.isSafeInteger(cost) || cost < 0 || cost > headquartersIp(state))
-      throw new Error("Enter a whole HQ IP cost within the available pool.");
+    if (!Number.isSafeInteger(cost) || cost < 0)
+      throw new Error("HQ IP cost must be a whole number of 0 or more.");
+    const available = headquartersIp(state);
+    if (cost > available)
+      throw new Error(
+        `Not enough HQ IP. This improvement costs ${cost} HQ IP. You have ${available} and need ${cost - available} more.`,
+      );
     const id = createUniqueId(),
       date = getCampaignDate();
     const existing = catalogId
@@ -1227,10 +1237,11 @@ export class HeadquartersForm extends CrewToolsForm {
     });
   }
 }
-export function openHeadquarters(): void {
+export function openHeadquarters(hqId?: string): void {
   // Viewing records performs no writes. Setup runs at ready and before edits;
   // opening the window must not wait for another client's transaction.
   window ??= new HeadquartersForm();
+  if (hqId) window.selectedId = hqId;
   window.render({ force: true });
 }
 export function registerHeadquarters(): void {

@@ -53,14 +53,16 @@ function fixture(
     return d;
   };
   const Actor = {
-    create: async (data) => {
-      const a = make(data);
-      a.folder = folders.find((f) => f.id === data.folder) ?? null;
-      a.delete = async () => game.actors.delete(a.id);
-      game.actors.set(a.id, a);
-      return a;
-    },
+    createDocuments: async (rows) => Promise.all(rows.map(makeActor)),
+    create: makeActor,
   };
+  async function makeActor(data) {
+    const a = make(data);
+    a.folder = folders.find((f) => f.id === data.folder) ?? null;
+    a.delete = async () => game.actors.delete(a.id);
+    game.actors.set(a.id, a);
+    return a;
+  }
   const JournalEntry = {
     create: async (data) => {
       const j = make({ ...data, pages: undefined });
@@ -382,6 +384,35 @@ test("multiple HQs use standard containers, shared module folders, tags and read
   }
   assert.match(journal.pages[0].text.content, /About this page/);
 });
+test("new HQs bypass CPR shop initialization and link the stash to its journal", async () => {
+  const f = fixture();
+  f.Actor.create = async (data) => {
+    const [shop] = await f.Actor.createDocuments([data]);
+    await shop.update({ "flags.cyberpunk-red-core.container-type": "shop" });
+    // CPR's single-container creator does not return the document.
+  };
+  const id = await f.api.saveHeadquarters({ name: "Workshop" });
+  const actor = f.game.actors.get(id);
+  assert.equal(f.game.actors.size, 1);
+  assert.equal(actor.getFlag("cyberpunk-red-core", "container-type"), "stash");
+  assert.equal(actor.ownership.default, 2);
+  assert.equal(actor.prototypeToken.disposition, 0);
+  assert.equal(f.records.hqPage(id).name, "Workshop");
+});
+
+test("cancelled HQ creation cannot write an HQ page or delete another actor", async () => {
+  const f = fixture();
+  const other = await f.Actor.create({ name: "Workshop", type: "container" });
+  f.Actor.createDocuments = async () => [];
+  await assert.rejects(
+    f.api.saveHeadquarters({ name: "Workshop" }),
+    /did not create the HQ container/,
+  );
+  assert.equal(f.game.actors.get(other.id), other);
+  assert.equal(f.game.actors.size, 1);
+  assert.equal(f.api.getHeadquarters().headquarters.length, 0);
+});
+
 test("existing containers retain inventory and permissions; native identity replaces relinking", async () => {
   const f = fixture();
   const a = await f.Actor.create({
@@ -419,6 +450,25 @@ test("existing containers retain inventory and permissions; native identity repl
   assert.equal(id, a.id);
   assert.equal(a.system.wealth.value, 300);
   assert.equal(b.getFlag("pneuma-crewtools", "hq"), undefined);
+});
+test("HQ purchase distinguishes insufficient shared IP from invalid prices", async () => {
+  const f = fixture();
+  const id = await f.api.saveHeadquarters({ name: "HQ", image: "" });
+  await f.award(15);
+  await assert.rejects(
+    f.api.buyHqImprovement(id, "Garage", 40, ""),
+    /Not enough HQ IP.*costs 40 HQ IP.*have 15 and need 25 more/,
+  );
+  for (const cost of [-1, 15.5, NaN]) {
+    await assert.rejects(
+      f.api.buyHqImprovement(id, "Garage", cost, ""),
+      /whole number of 0 or more/,
+    );
+  }
+  assert.equal(f.api.headquartersIp(), 15);
+  assert.equal(f.api.getHeadquarters().headquarters[0].improvements.length, 0);
+  await f.api.buyHqImprovement(id, "Garage", 15, "");
+  assert.equal(f.api.headquartersIp(), 0);
 });
 test("payouts credit shared HQ IP, improvements debit it atomically, and overspending is rejected", async () => {
   const f = fixture();

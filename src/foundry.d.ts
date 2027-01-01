@@ -511,6 +511,7 @@ declare const FoundryFolderImplementation: {
 };
 
 declare const FoundryActorImplementation: {
+  createDocuments(data: Record<string, unknown>[]): Promise<FoundryActor[]>;
   create(data: Record<string, unknown>, options?: { keepId?: boolean }): Promise<FoundryActor>;
 };
 

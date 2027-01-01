@@ -28,6 +28,17 @@ GitHub Latest serves the current v13 build. Existing 1.x installations on Foundr
 
 The [v2.0.0 release manifest](https://github.com/GMPneuma/PneumaCrewTools/releases/download/v2.0.0/module.json) remains available for installing that specific version.
 
+## GM Campaign Dashboard
+
+Open the GM Dashboard from Crew Tools. Select a column heading to sort, or use **Columns** to show extra stats, equipment, injuries, roles and last attendance. Column choices last while the window stays open. Online means an active player owns the character. Click a name for that character’s Player Hub, a portrait or stat for the character sheet, a balance for the native ledger, or a pending count to see that character’s notices.
+
+- **Pending** lists GM reviews, player actions and crew bills. Low HP and Humanity remain highlighted in Overview and do not count toward Pending. The existing confirmation controls for acknowledgements and Humanity rolls remain below the dashboard.
+- **Projects** shows active projects and vehicle respec progress. Click progress to open downtime.
+- **Faction REP** compares each character’s reputation across factions. Click a score for recorded changes or open the payout form to adjust it.
+- **HQ** lists improvements and shared rent. Select a name to open its existing Headquarters screen.
+
+Use the GM actions on the left for payouts, calendar, rent, downtime and HQ administration. **DT Days** shows available downtime after reserved medical workdays. Viewing the dashboard does not spend resources or advance time.
+
 ## Campaign calendar
 
 A small shared date display provides GM controls to set the campaign date and

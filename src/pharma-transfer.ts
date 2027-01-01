@@ -580,6 +580,13 @@ export function respondToPharma(
     }
   });
 }
+export function pendingPharmaOffers(actorId: string, answers?: ReturnType<typeof renderResponseLookup>) {
+  const offers = records(actorId).filter(r => r.direction === "sent" && r.status === "offered");
+  if (!offers.length) return [];
+  const responses = answers ?? renderResponseLookup();
+  return offers.filter(offer => !response(offer, responses));
+}
+
 export class PharmaTransferPanel {
   actorId = "";
   recipientId = "";
@@ -592,7 +599,6 @@ export class PharmaTransferPanel {
     const actor = accessibleCrewActors().find((a) => a.id === this.actorId);
     if (!actor || !medtechRole(actor))
       return { pharma: [], recipients: [], pending: [] };
-    const answers = renderResponseLookup();
     return {
       actorName: actor.name,
       pharma: pharmaceuticalInventory(actor),
@@ -601,12 +607,7 @@ export class PharmaTransferPanel {
         name: a.name,
         selected: a.id === this.recipientId,
       })),
-      pending: records(actor.id).filter(
-        (r) =>
-          r.direction === "sent" &&
-          r.status === "offered" &&
-          !response(r, answers),
-      ),
+      pending: pendingPharmaOffers(actor.id, renderResponseLookup()),
     };
   }
   bind(root: HTMLElement, refresh: () => void): void {

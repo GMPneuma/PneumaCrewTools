@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 - 2027-01-01
+
+- Added a GM campaign dashboard with Overview, Pending, Projects, Faction REP and HQ tabs. GM actions stay on the left.
+- Select a character name to open their Player Hub, a portrait or stat to open their sheet, or a balance to open its ledger. Select the campaign date to change it.
+- Track pending actions, downtime, project progress and shared HQ bills. Select a faction score to view its history. Positive scores appear in green and negative scores in red.
+- Fixed the Headquarters layout and clarified how much shared HQ IP is missing when an improvement is unaffordable.
+- Improved payout row contrast and made headings follow the interface font.
+
 ## 2.0.10 - 2026-12-27
 
 - Show Learn Combat in the User Settings gear until the player finishes the Combat Tools walkthrough.

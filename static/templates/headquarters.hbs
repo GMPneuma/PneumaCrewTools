@@ -1,20 +1,18 @@
 <div class="payout-inbox-form hq-management pneuma-window-with-actions">
   <div class="pneuma-window-body">
-    <div class="standard-form hq-toolbar hq-header">
-      <div class="form-group hq-header-selector">
+    <div class="hq-toolbar hq-header">
+      <div class="hq-header-selector">
         <label for="crew-headquarters-selector">Headquarters</label>
-        <div class="form-fields">
-          <select id="crew-headquarters-selector" name="selectedHq" data-select-hq>
-            {{#unless hq}}<option value="">Choose headquarters</option>{{/unless}}
-            {{#each headquarters}}
-              {{#if selected}}
-                <option value="{{id}}" selected>{{name}}</option>
-              {{else}}
-                <option value="{{id}}">{{name}}</option>
-              {{/if}}
-            {{/each}}
-          </select>
-        </div>
+        <select id="crew-headquarters-selector" name="selectedHq" data-select-hq>
+          {{#unless hq}}<option value="">Choose headquarters</option>{{/unless}}
+          {{#each headquarters}}
+            {{#if selected}}
+              <option value="{{id}}" selected>{{name}}</option>
+            {{else}}
+              <option value="{{id}}">{{name}}</option>
+            {{/if}}
+          {{/each}}
+        </select>
       </div>
       <span class="hq-ip-balance">Shared HQ IP <strong>{{ip}}</strong></span>
       {{#if canManage}}
